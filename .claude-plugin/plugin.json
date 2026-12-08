@@ -1,6 +1,6 @@
 {
   "name": "owasp-security-audit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Secure-by-design guidance and security audit of a codebase mapped to OWASP Top 10:2025, API Top 10 and LLM Top 10, with secret, SAST, SCA and DAST tooling.",
   "author": { "name": "engrshoaibh" },
   "homepage": "https://github.com/engrshoaibh/owasp-security-audit-skill",

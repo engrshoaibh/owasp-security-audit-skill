@@ -12,7 +12,10 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - `scripts/secure_start.py`: read-only baseline check of a project's guard rails (gitignore, lockfiles, pre-commit
   secret scan, CI security gate, Dependabot, SECURITY.md, threat model, agent security rules, Flutter release and
   web header settings); `--write` adds the missing templates without overwriting anything.
-- `templates/`: agent security rules for `CLAUDE.md` / `AGENTS.md`, one-page threat model, security CI workflow,
+- Security rules for each AI coding tool in its native format (`--agents`): Claude Code `.claude/rules/`,
+  `AGENTS.md`, Gemini CLI `GEMINI.md`, Antigravity `.agents/rules/`, Cursor `.cursor/rules/*.mdc`,
+  Windsurf / Devin `.windsurf/rules/`, Copilot `.github/instructions/`, with Flutter and web sections by stack.
+- `templates/`: agent security rules (`agent-rules/`), one-page threat model, security CI workflow,
   Dependabot config and gitleaks pre-commit config.
 - Scanner rules for Flutter / mobile and web clients: `MOB-01` cleartext traffic, `MOB-02` debuggable,
   `MOB-03` allowBackup, `MOB-04` tokens in SharedPreferences, `MOB-05` `.env` bundled in Flutter assets,

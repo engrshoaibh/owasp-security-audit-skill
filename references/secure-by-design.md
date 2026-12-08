@@ -34,9 +34,12 @@ Do these once, in the first session, and commit the results so every later sessi
   a data-flow sketch with trust boundaries, the assets (accounts, money, PII, API keys, model access) and the top
   threats per boundary (STRIDE is enough). Revisit it whenever a trust boundary changes: new external API, new
   role, file upload, payments, webhooks, LLM tools.
-- [ ] **0.1.3 Commit agent security rules** from [templates/AGENTS.security.md](../templates/AGENTS.security.md)
-  into `CLAUDE.md` / `AGENTS.md` / `GEMINI.md` / `.cursor/rules/` so every coding session follows them without
-  being asked.
+- [ ] **0.1.3 Commit security rules for every AI coding tool the team uses**, in each tool's native always-on
+  format, so every session follows them without being asked: `secure_start.py --write --agents <tools>` writes
+  [templates/agent-rules/](../templates/agent-rules/) (core rules plus a Flutter or web section) to
+  `.claude/rules/` (Claude Code), `AGENTS.md` (Codex and others), `GEMINI.md` (Gemini CLI),
+  `.agents/rules/` (Antigravity), `.cursor/rules/*.mdc` (Cursor), `.windsurf/rules/` (Windsurf / Devin) and
+  `.github/instructions/` (Copilot). When someone adopts a new tool, run it again for that tool.
 - [ ] **0.1.4 Turn on the guard rails** listed in 0.5 (secret scanning before commit, CI security gate, dependency
   updates, branch protection) before there is code worth protecting.
 - [ ] **0.1.5 Add `SECURITY.md`** with how to report a vulnerability, and decide who triages reports.
@@ -184,7 +187,7 @@ Full checklist: [baas-mobile.md](./baas-mobile.md) Modules 8, 9 and 11.
 ## 0.9 AI-assisted development (rules for the coding agent)
 
 These apply whenever an AI agent writes, reviews or runs code in the project. They are also the core of
-[templates/AGENTS.security.md](../templates/AGENTS.security.md).
+[templates/agent-rules/core.md](../templates/agent-rules/core.md).
 
 ### 0.9.1 Treat generated code as untrusted until reviewed
 - [ ] Review every generated diff as if a new contributor wrote it: authorization on new endpoints, input validation,

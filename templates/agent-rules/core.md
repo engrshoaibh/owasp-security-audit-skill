@@ -1,9 +1,8 @@
-<!-- security-rules: owasp-security-audit -->
 ## Security rules for AI coding agents
 
-Copy this section into `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` or `.cursor/rules/security.mdc` (with
-`alwaysApply: true`). Every coding session in this repo follows it without being asked. Full guidance:
-`references/secure-by-design.md` in the owasp-security-audit skill.
+Every coding session in this repo follows these rules without being asked. Full guidance:
+`references/secure-by-design.md` in the owasp-security-audit skill
+(https://github.com/engrshoaibh/owasp-security-audit-skill).
 
 ### Always
 - Read `SECURITY-DESIGN.md` (security target, threat model, trust boundaries) before changing auth, data access,
@@ -15,7 +14,8 @@ Copy this section into `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` or `.cursor/rules/s
 - Fail closed: on an auth, validation or permission error, deny and return a generic message.
 - New Firestore collections / Storage paths get security rules with tests; new Supabase tables get RLS policies.
 - Before saying a change is done, run the security quick check on the changed files and fix what it confirms:
-  `python "$SKILL_DIR/scripts/loophole_scanner.py" --target . --quick --changed`
+  `python <skill folder>/scripts/loophole_scanner.py --target . --quick --changed`
+  (or ask for a "quick security check of my changes" when the skill is installed)
   and add a negative test for the main abuse case (another user's id, missing token, oversized input).
 
 ### Never

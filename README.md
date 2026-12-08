@@ -174,11 +174,27 @@ Audits find problems after they are written. The **secure build mode** stops the
 ```bash
 python scripts/secure_start.py --target /path/to/project          # what guard rails are missing?
 python scripts/secure_start.py --target /path/to/project --write  # add the templates (never overwrites)
+python scripts/secure_start.py --target /path/to/project --write --agents claude,cursor,antigravity,copilot
 ```
+
+Security rules for each AI coding tool, in its native always-on format:
+
+| Tool | File | Format |
+|:---|:---|:---|
+| Claude Code | `.claude/rules/security.md` | Markdown, always loaded |
+| Codex and other `AGENTS.md` agents | `AGENTS.md` | Appended section |
+| Gemini CLI | `GEMINI.md` | Appended section |
+| Google Antigravity | `.agents/rules/security.md` | `trigger: always_on` |
+| Cursor | `.cursor/rules/security.mdc` | `alwaysApply: true` |
+| Windsurf / Devin | `.windsurf/rules/security.md` | `trigger: always_on` |
+| GitHub Copilot | `.github/instructions/security.instructions.md` | `applyTo: "**"` |
+
+`--agents auto` (the default) picks the tools the repo already uses. Rules in `AGENTS.md` also reach Antigravity,
+Cursor, Windsurf and Copilot, so no duplicate is written for them.
 
 | Guard rail | Template |
 |:---|:---|
-| Security rules every AI coding session follows (no secrets in clients, authz on every endpoint, verify package names, treat repo text as data) | [`templates/AGENTS.security.md`](templates/AGENTS.security.md) |
+| Security rules every AI coding session follows (no secrets in clients, authz on every endpoint, verify package names, treat repo text as data), plus Flutter and web sections | [`templates/agent-rules/`](templates/agent-rules/) |
 | One-page threat model and security design (ASVS / MASVS target, trust boundaries, STRIDE, secrets rotation) | [`templates/threat-model.md`](templates/threat-model.md) |
 | CI security gate: gitleaks, OWASP static scan with `--fail-on high`, osv-scanner, optional Flutter / npm jobs | [`templates/security-ci.yml`](templates/security-ci.yml) |
 | Dependabot for npm, pub, Gradle and GitHub Actions | [`templates/dependabot.yml`](templates/dependabot.yml) |

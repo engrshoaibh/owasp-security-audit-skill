@@ -85,9 +85,59 @@ class SecureStartTests(unittest.TestCase):
             self.assertTrue(any(c["check_id"] == "SS-14" for c in data["checks"]))
 
     def test_templates_exist(self):
-        for name in ("AGENTS.security.md", "threat-model.md", "security-ci.yml", "dependabot.yml",
+        for name in ("agent-rules/core.md", "agent-rules/flutter.md", "agent-rules/web.md", "threat-model.md", "security-ci.yml", "dependabot.yml",
                      "pre-commit-config.yaml"):
             self.assertTrue((ROOT / "templates" / name).exists(), name)
+
+
+class AgentRulesTests(unittest.TestCase):
+    def test_native_format_per_tool(self):
+        with make({"pubspec.yaml": FLUTTER_PUBSPEC}) as d:
+            root = Path(d)
+            quiet_main(["--target", d, "--write", "--agents", "claude,antigravity,cursor,windsurf,copilot"])
+            quiet_main(["--target", d, "--write", "--agents", "gemini"])
+            cursor = (root / ".cursor/rules/security.mdc").read_text()
+            self.assertTrue(cursor.startswith("---\ndescription: "))
+            self.assertIn("alwaysApply: true", cursor)
+            for path in (".agents/rules/security.md", ".windsurf/rules/security.md"):
+                text = (root / path).read_text()
+                self.assertTrue(text.startswith("---\ntrigger: always_on\n"), path)
+            copilot = (root / ".github/instructions/security.instructions.md").read_text()
+            self.assertIn('applyTo: "**"', copilot)
+            for path in (".claude/rules/security.md", "GEMINI.md"):
+                text = (root / path).read_text()
+                self.assertTrue(text.startswith(ss.MARKER), path)
+            # Stack-specific section: Flutter rules present, web rules absent.
+            self.assertIn("### Flutter / mobile", cursor)
+            self.assertNotIn("### Web apps", cursor)
+            by_title = {c.title: c.status for c in ss.run_checks(root, ["claude", "gemini", "antigravity", "cursor", "windsurf", "copilot"])[1]
+                        if c.check_id == "SS-09"}
+            self.assertTrue(all(v == "pass" for v in by_title.values()), by_title)
+
+    def test_agents_md_covers_tools_that_read_it(self):
+        with make({"package.json": '{"dependencies": {"next": "15"}}', ".cursor/rules/style.mdc": "x"}) as d:
+            root = Path(d)
+            quiet_main(["--target", d, "--write", "--agents", "agents,cursor,copilot,antigravity,claude"])
+            self.assertIn("### Web apps", (root / "AGENTS.md").read_text())
+            self.assertFalse((root / ".cursor/rules/security.mdc").exists())
+            self.assertFalse((root / ".github/instructions/security.instructions.md").exists())
+            self.assertFalse((root / ".agents/rules/security.md").exists())
+            self.assertTrue((root / ".claude/rules/security.md").exists())  # Claude Code does not read AGENTS.md
+
+    def test_auto_detects_tools_and_defaults_to_agents_md(self):
+        with make({"CLAUDE.md": "# notes\n", ".cursor/rules/a.mdc": "x"}) as d:
+            self.assertEqual(ss.resolve_agents(Path(d), "auto"), ["claude", "cursor"])
+        with make({"README.md": "x"}) as d:
+            self.assertEqual(ss.resolve_agents(Path(d), "auto"), ["agents"])
+        with make({}) as d:
+            self.assertEqual(ss.resolve_agents(Path(d), "codex,devin"), ["agents", "windsurf"])
+            with self.assertRaises(ValueError):
+                ss.resolve_agents(Path(d), "notatool")
+
+    def test_existing_native_file_is_not_overwritten(self):
+        with make({".cursor/rules/security.mdc": "team rule\n"}) as d:
+            quiet_main(["--target", d, "--write", "--agents", "cursor"])
+            self.assertEqual((Path(d) / ".cursor/rules/security.mdc").read_text(), "team rule\n")
 
 
 if __name__ == "__main__":

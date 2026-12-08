@@ -91,13 +91,30 @@ be part of how the project is built. Read [secure-by-design.md](./references/sec
    It detects the stack and reports which guard rails exist: `.gitignore` for secrets, lockfiles, pre-commit secret
    scan, CI security gate, Dependabot / Renovate, `SECURITY.md`, threat model, agent security rules, and Flutter
    (R8, release signing, network security config, secure storage) or web (security headers) settings.
-2. **Add the missing guard rails** with the user's OK (one question for the whole set):
+2. **Ask which AI coding tools the team uses** (unless the repo already shows them: `CLAUDE.md`, `.cursor/`,
+   `.agents/`, `.windsurf/`, `.github/copilot-instructions.md`, `GEMINI.md`), in the same message as the OK to add
+   files. Then add the missing guard rails:
    ```bash
-   python "$SKILL_DIR/scripts/secure_start.py" --target . --write
+   python "$SKILL_DIR/scripts/secure_start.py" --target . --write --agents claude,cursor,antigravity,copilot
    ```
-   It copies templates from `SKILL_DIR/templates/` and never overwrites a file; agent rules are appended to an
-   existing `AGENTS.md`. Then copy the same rules into `CLAUDE.md` / `GEMINI.md` / `.cursor/rules/` if the user uses
-   those agents, and remove the CI jobs or Dependabot ecosystems that do not apply.
+   `--agents` takes `claude`, `agents` (AGENTS.md: Codex and others), `gemini`, `antigravity`, `cursor`,
+   `windsurf`, `copilot`, `all`, or `auto` (default: the tools the repo already uses, else AGENTS.md). Each tool
+   gets the security rules in its own always-on format:
+
+   | Tool | File written |
+   |:---|:---|
+   | Claude Code | `.claude/rules/security.md` |
+   | Codex and other AGENTS.md agents | `AGENTS.md` (appended) |
+   | Gemini CLI | `GEMINI.md` (appended) |
+   | Google Antigravity | `.agents/rules/security.md` (`trigger: always_on`) |
+   | Cursor | `.cursor/rules/security.mdc` (`alwaysApply: true`) |
+   | Windsurf / Devin | `.windsurf/rules/security.md` (`trigger: always_on`) |
+   | GitHub Copilot | `.github/instructions/security.instructions.md` (`applyTo: "**"`) |
+
+   Rules in `AGENTS.md` already reach Antigravity, Cursor, Windsurf / Devin and Copilot, so no duplicate is
+   written for them. The rules include a Flutter or web section when that stack is detected. The script copies
+   the other templates from `SKILL_DIR/templates/` and never overwrites a file. Remove the CI jobs or Dependabot
+   ecosystems that do not apply.
 3. **Fill in `SECURITY-DESIGN.md` with the user**: security target (ASVS / MASVS level), data classification,
    roles, trust boundaries and the top threats. Draft it from what you can see in the code and ask only about what
    you cannot infer (who the users are, what data is sensitive, compliance needs).

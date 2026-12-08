@@ -12,6 +12,8 @@ Usage:
   python secure_start.py --target .                      # report (Markdown)
   python secure_start.py --target . --format json
   python secure_start.py --target . --write              # add missing template files
+  python secure_start.py --target . --write --agents claude,cursor,antigravity,copilot
+                                                         # security rules in each AI tool's native format
   python secure_start.py --target . --fail-on-missing    # exit 1 if a required control is missing (CI)
 """
 
@@ -30,13 +32,55 @@ SKILL_DIR = Path(__file__).resolve().parent.parent
 TEMPLATES = SKILL_DIR / "templates"
 
 SKIP_DIRS = {".git", "node_modules", ".dart_tool", "build", "dist", ".next", "vendor", ".venv", "venv", "Pods"}
-AGENT_RULE_FILES = ("CLAUDE.md", "AGENTS.md", "GEMINI.md", ".github/copilot-instructions.md", ".windsurfrules",
-                    ".cursorrules")
-AGENT_RULE_DIRS = (".cursor/rules", ".windsurf/rules", ".claude/rules")
+MARKER = "<!-- security-rules: owasp-security-audit -->"
+RULE_DESC = "Security rules (OWASP secure-by-design): authz, input validation, secrets, dependencies, AI-agent safety"
+
+# Native, always-on rules file for each AI coding tool. Formats checked against each tool's docs (Dec 2026):
+#   path: where --write puts the rules; header: frontmatter the tool needs; mode: create a file or append to one;
+#   detect: files / folders that show the team uses the tool; also: other files the tool loads, where rules may
+#   already live. Antigravity, Cursor, Windsurf / Devin and Copilot all load a root AGENTS.md, so rules there cover
+#   them and no duplicate file is written; Claude Code and Gemini CLI need their own file.
+AGENT_TARGETS: dict[str, dict] = {
+    "claude": {
+        "name": "Claude Code", "path": ".claude/rules/security.md", "mode": "create", "header": "",
+        "detect": ("CLAUDE.md", ".claude"), "also": ("CLAUDE.md", ".claude/CLAUDE.md", ".claude/rules/*"),
+    },
+    "agents": {
+        "name": "AGENTS.md agents (Codex and others)", "path": "AGENTS.md",
+        "mode": "append", "header": "", "detect": ("AGENTS.md",), "also": (),
+    },
+    "gemini": {
+        "name": "Gemini CLI", "path": "GEMINI.md", "mode": "append", "header": "",
+        "detect": ("GEMINI.md", ".gemini"), "also": (),
+    },
+    "antigravity": {
+        "name": "Google Antigravity", "path": ".agents/rules/security.md", "mode": "create",
+        "header": f"---\ntrigger: always_on\ndescription: {RULE_DESC}\n---\n\n",
+        "detect": (".agents",), "also": (".agents/rules/*", "GEMINI.md", "AGENTS.md"),
+    },
+    "cursor": {
+        "name": "Cursor", "path": ".cursor/rules/security.mdc", "mode": "create",
+        "header": f"---\ndescription: {RULE_DESC}\nglobs:\nalwaysApply: true\n---\n\n",
+        "detect": (".cursor", ".cursorrules"), "also": (".cursor/rules/*", ".cursorrules", "AGENTS.md"),
+    },
+    "windsurf": {
+        "name": "Windsurf / Devin", "path": ".windsurf/rules/security.md", "mode": "create",
+        "header": f"---\ntrigger: always_on\ndescription: {RULE_DESC}\n---\n\n",
+        "detect": (".windsurf", ".windsurfrules", ".devin"),
+        "also": (".windsurf/rules/*", ".windsurfrules", ".devin/rules/*", ".devin/global_rules.md", "AGENTS.md"),
+    },
+    "copilot": {
+        "name": "GitHub Copilot", "path": ".github/instructions/security.instructions.md", "mode": "create",
+        "header": f"---\napplyTo: \"**\"\ndescription: {RULE_DESC}\n---\n\n",
+        "detect": (".github/copilot-instructions.md", ".github/instructions"),
+        "also": (".github/copilot-instructions.md", ".github/instructions/*", "AGENTS.md"),
+    },
+}
 THREAT_MODEL_NAMES = ("SECURITY-DESIGN.md", "THREAT-MODEL.md", "THREAT_MODEL.md", "threat-model.md",
                       "docs/SECURITY-DESIGN.md", "docs/threat-model.md", "docs/THREAT_MODEL.md",
                       "docs/security/threat-model.md")
 SECURITY_RULE_HINT = re.compile(r"(?i)(security rules|owasp|secure-by-design|never hardcode secrets|security-rules:)")
+SECURITY_RULE_HINT_STRICT = re.compile(r"(?i)(security-rules: owasp-security-audit|security rules for ai coding agents)")
 CI_SECURITY_HINT = re.compile(
     r"(?i)\b(gitleaks|trufflehog|osv-scanner|semgrep|codeql|loophole_scanner|trivy|snyk|npm audit|pip-audit|"
     r"dependency-review-action|bandit|checkov)\b")
@@ -68,6 +112,7 @@ class Check:
     template: str | None = None   # template file name under templates/
     dest: str | None = None       # where --write puts it
     refs: list[str] = field(default_factory=list)
+    agent: str | None = None      # AGENT_TARGETS key for agent-rules checks
 
 
 def read(path: Path) -> str:
@@ -136,8 +181,40 @@ def any_text(paths, pattern: re.Pattern[str]) -> Path | None:
     return None
 
 
-def run_checks(root: Path) -> tuple[set[str], list[Check]]:
+def detect_agents(root: Path) -> list[str]:
+    """AI coding tools the project already shows signs of using."""
+    return [k for k, t in AGENT_TARGETS.items() if any((root / d).exists() for d in t["detect"])]
+
+
+def resolve_agents(root: Path, spec: str) -> list[str]:
+    if spec == "all":
+        return list(AGENT_TARGETS)
+    if spec == "auto":
+        found = detect_agents(root)
+        return found or ["agents"]
+    keys = [k.strip().lower() for k in spec.split(",") if k.strip()]
+    aliases = {"codex": "agents", "agents.md": "agents", "claude-code": "claude", "gemini-cli": "gemini",
+               "devin": "windsurf", "vscode": "copilot", "github-copilot": "copilot"}
+    keys = [aliases.get(k, k) for k in keys]
+    unknown = [k for k in keys if k not in AGENT_TARGETS]
+    if unknown:
+        raise ValueError(f"unknown agent(s): {', '.join(unknown)}; choose from {', '.join(AGENT_TARGETS)}, all, auto")
+    return list(dict.fromkeys(keys))
+
+
+def agent_rules_body(stack: set[str]) -> str:
+    parts = [MARKER, read(TEMPLATES / "agent-rules" / "core.md").strip()]
+    if stack & {"flutter", "dart"}:
+        parts.append(read(TEMPLATES / "agent-rules" / "flutter.md").strip())
+    if "web" in stack:
+        parts.append(read(TEMPLATES / "agent-rules" / "web.md").strip())
+    return "\n\n".join(parts) + "\n"
+
+
+def run_checks(root: Path, agents: list[str] | None = None) -> tuple[set[str], list[Check]]:
     stack = detect_stack(root)
+    if agents is None:
+        agents = resolve_agents(root, "auto")
     checks: list[Check] = []
     ref = "references/secure-by-design.md"
 
@@ -216,16 +293,23 @@ def run_checks(root: Path) -> tuple[set[str], list[Check]]:
                         "" if tm else "Fill in the one-page threat model and commit it.",
                         template="threat-model.md", dest="SECURITY-DESIGN.md", refs=[ref + " 0.1.2"]))
 
-    rule_paths = [root / f for f in AGENT_RULE_FILES]
-    for d in AGENT_RULE_DIRS:
-        if (root / d).is_dir():
-            rule_paths += list((root / d).glob("*"))
-    agent_hit = any_text(rule_paths, SECURITY_RULE_HINT)
-    checks.append(Check("SS-09", "Security rules for AI coding agents", "pass" if agent_hit else "missing", True,
-                        f"Found in {agent_hit.relative_to(root)}." if agent_hit
-                        else "No security rules in CLAUDE.md / AGENTS.md / .cursor/rules.",
-                        "" if agent_hit else "Add the agent security rules so every coding session follows them.",
-                        template="AGENTS.security.md", dest="AGENTS.md", refs=[ref + " 0.9"]))
+    for key in agents:
+        t = AGENT_TARGETS[key]
+        own = root / t["path"]
+        hit = own if own.is_file() and MARKER in read(own) else None
+        if not hit:
+            candidates: list[Path] = []
+            for pat in t["also"]:
+                candidates += [p for p in root.glob(pat) if p.is_file()]
+            # Our marker or our heading anywhere counts; a looser "security rules" heading counts only in the
+            # tool's own files (AGENTS.md / GEMINI.md read by several tools are checked strictly).
+            hit = any_text(candidates, SECURITY_RULE_HINT_STRICT) or any_text(
+                [c for c in candidates if c.name not in ("AGENTS.md", "GEMINI.md")], SECURITY_RULE_HINT)
+        checks.append(Check(
+            "SS-09", f"Security rules for {t['name']}", "pass" if hit else "missing", True,
+            f"Found in {hit.relative_to(root)}." if hit else f"No security rules where {t['name']} loads them.",
+            "" if hit else f"Add {t['path']} so every {t['name']} session follows the security rules.",
+            dest=t["path"], refs=[ref + " 0.9"], agent=key))
 
     # --- 0.8 Flutter ---
     if "flutter" in stack:
@@ -274,23 +358,33 @@ def run_checks(root: Path) -> tuple[set[str], list[Check]]:
     return stack, checks
 
 
-def write_templates(root: Path, checks: list[Check]) -> list[str]:
+def write_templates(root: Path, checks: list[Check], stack: set[str]) -> list[str]:
     written = []
+    body = agent_rules_body(stack)
     for c in checks:
-        if c.status not in ("missing",) or not c.template or not c.dest:
+        if c.status != "missing" or not c.dest:
+            continue
+        dest = root / c.dest
+        if c.agent:
+            t = AGENT_TARGETS[c.agent]
+            covered = [p for pat in t["also"] for p in root.glob(pat) if p.is_file() and MARKER in read(p)]
+            if covered:
+                continue  # e.g. AGENTS.md written earlier in this run already reaches this tool
+            if dest.exists():
+                if t["mode"] != "append" or MARKER in read(dest):
+                    continue  # never overwrite a file the team already owns
+                with dest.open("a", encoding="utf-8") as fh:
+                    fh.write("\n\n" + body)
+                written.append(f"{c.dest} (appended)")
+            else:
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_text(t["header"] + body, encoding="utf-8")
+                written.append(c.dest)
+            continue
+        if not c.template or dest.exists():
             continue
         src = TEMPLATES / c.template
-        dest = root / c.dest
         if not src.exists():
-            continue
-        if dest.exists():
-            if c.template == "AGENTS.security.md":
-                # Append the rules to an existing AGENTS.md rather than overwrite it.
-                existing = read(dest)
-                if "security-rules: owasp-security-audit" not in existing:
-                    with dest.open("a", encoding="utf-8") as fh:
-                        fh.write("\n\n" + read(src))
-                    written.append(f"{c.dest} (appended)")
             continue
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(src, dest)
@@ -301,9 +395,11 @@ def write_templates(root: Path, checks: list[Check]) -> list[str]:
 ICON = {"pass": "PASS", "missing": "MISSING", "warn": "WARN", "n/a": "N/A"}
 
 
-def to_markdown(root: Path, stack: set[str], checks: list[Check], written: list[str]) -> str:
+def to_markdown(root: Path, stack: set[str], checks: list[Check], written: list[str], agents: list[str]) -> str:
     out = [f"# Secure-start baseline: {root.resolve().name}", "",
-           f"Detected stack: {', '.join(sorted(stack)) or 'unknown'}", "",
+           f"Detected stack: {', '.join(sorted(stack)) or 'unknown'}",
+           f"AI coding tools checked: {', '.join(AGENT_TARGETS[a]['name'] for a in agents)} "
+           "(change with --agents)", "",
            "| Id | Control | Status | Detail | Fix |", "|:---|:---|:---|:---|:---|"]
     for c in checks:
         req = " (required)" if c.required and c.status == "missing" else ""
@@ -324,6 +420,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--format", choices=("markdown", "json"), default="markdown")
     ap.add_argument("--write", action="store_true",
                     help="Copy missing templates into the project (never overwrites; appends rules to AGENTS.md)")
+    ap.add_argument("--agents", default="auto",
+                    help="AI coding tools to write security rules for: comma list of "
+                         f"{', '.join(AGENT_TARGETS)}, or 'all', or 'auto' (tools the repo already uses; "
+                         "AGENTS.md if none). Aliases: codex, devin, vscode.")
     ap.add_argument("--fail-on-missing", action="store_true", help="Exit 1 if a required control is missing")
     args = ap.parse_args(argv)
 
@@ -331,16 +431,21 @@ def main(argv: list[str] | None = None) -> int:
     if not root.is_dir():
         print(f"error: {root} is not a directory", file=sys.stderr)
         return 2
-    stack, checks = run_checks(root)
-    written = write_templates(root, checks) if args.write else []
+    try:
+        agents = resolve_agents(root, args.agents)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    stack, checks = run_checks(root, agents)
+    written = write_templates(root, checks, stack) if args.write else []
     if written:
-        stack, checks = run_checks(root)
+        stack, checks = run_checks(root, agents)
 
     if args.format == "json":
-        print(json.dumps({"target": str(root.resolve()), "stack": sorted(stack),
+        print(json.dumps({"target": str(root.resolve()), "stack": sorted(stack), "agents": agents,
                           "checks": [asdict(c) for c in checks], "written": written}, indent=2))
     else:
-        print(to_markdown(root, stack, checks, written))
+        print(to_markdown(root, stack, checks, written, agents))
     if args.fail_on_missing and any(c.status == "missing" and c.required for c in checks):
         return 1
     return 0

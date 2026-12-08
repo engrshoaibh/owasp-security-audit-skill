@@ -43,6 +43,8 @@ Do these once, in the first session, and commit the results so every later sessi
 - [ ] **0.1.4 Turn on the guard rails** listed in 0.5 (secret scanning before commit, CI security gate, dependency
   updates, branch protection) before there is code worth protecting.
 - [ ] **0.1.5 Add `SECURITY.md`** with how to report a vulnerability, and decide who triages reports.
+- [ ] **0.1.5b Check inherited code before running it.** Starting from a client's repo, a template or a
+  tutorial? Run the [untrusted repo intake](./untrusted-repo-intake.md) first, before any install or dev command.
 - [ ] **0.1.6 Separate environments.** Distinct dev / staging / production projects (Firebase, Supabase, cloud
   accounts, API keys, databases). Production credentials never exist on a developer laptop or in an agent session.
 

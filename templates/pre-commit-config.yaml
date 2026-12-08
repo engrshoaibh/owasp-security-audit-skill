@@ -1,0 +1,13 @@
+# Save as .pre-commit-config.yaml, then: pip install pre-commit && pre-commit install
+# Blocks commits that contain secrets. CI runs the same scan, because local hooks can be skipped.
+# Update the pinned rev with `pre-commit autoupdate` (check the release notes first).
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.26.0
+    hooks:
+      - id: gitleaks
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: detect-private-key
+      - id: check-added-large-files

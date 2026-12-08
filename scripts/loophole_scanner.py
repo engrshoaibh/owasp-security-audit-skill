@@ -57,7 +57,7 @@ SCAN_EXTENSIONS = {
     ".php", ".rb", ".java", ".kt", ".cs", ".go", ".rs",
     ".dart", ".swift", ".sql", ".rules", ".yaml", ".yml",
     ".json", ".toml", ".env", ".tf", ".tfvars", ".xml", ".html",
-    ".sh", ".ps1", ".ejs", ".hbs", ".j2", ".jinja",
+    ".sh", ".ps1", ".ejs", ".hbs", ".j2", ".jinja", ".plist", ".vue", ".svelte",
 }
 
 MAX_FILE_BYTES = 512 * 1024  # Skip huge/minified bundles
@@ -293,6 +293,59 @@ RULES: list[Rule] = [
         "Never authorize via user-editable user_metadata; use app_metadata or server-controlled role tables.",
         extensions=(".sql",),
     ),
+    # --- Mobile (Flutter / Android / iOS, OWASP MASVS) ---
+    Rule(
+        "MOB-01", "Cleartext HTTP traffic allowed in Android config", "Medium", "high", "CWE-319",
+        ("A04:2025", "A02:2025"), "11.2.1 Network (MASVS-NETWORK-1)",
+        re.compile(r"(?:android:usesCleartextTraffic|cleartextTrafficPermitted)\s*=\s*[\"']true[\"']"),
+        "Remove usesCleartextTraffic / cleartextTrafficPermitted=\"true\"; use HTTPS everywhere and, if a dev host needs "
+        "HTTP, scope it in a debug-only network_security_config.xml.",
+        extensions=(".xml",),
+    ),
+    Rule(
+        "MOB-02", "Android app marked debuggable", "High", "high", "CWE-489",
+        ("A02:2025",), "11.4.1 Android Hardening (MASVS-RESILIENCE)",
+        re.compile(r"android:debuggable\s*=\s*[\"']true[\"']"),
+        "Remove android:debuggable from the manifest; the build system sets it for debug builds only.",
+        extensions=(".xml",),
+    ),
+    Rule(
+        "MOB-03", "Android backup enabled (app data can be extracted)", "Low", "medium", "CWE-530",
+        ("A02:2025",), "11.1.4 Backups (MASVS-STORAGE-2)",
+        re.compile(r"android:allowBackup\s*=\s*[\"']true[\"']"),
+        "Set android:allowBackup=\"false\" or add dataExtractionRules / fullBackupContent that exclude tokens, keys and databases.",
+        extensions=(".xml",),
+    ),
+    Rule(
+        "MOB-04", "Token or credential stored in SharedPreferences (plain text)", "Medium", "medium", "CWE-312",
+        ("A04:2025",), "11.1.1 Local Storage (MASVS-STORAGE-1)",
+        re.compile(r"(?i)\.set(?:String|StringList)\s*\(\s*['\"][^'\"]*(?:token|jwt|password|passwd|secret|session|api_?key|credential)"),
+        "Store tokens and credentials with flutter_secure_storage (Keychain / Keystore), not SharedPreferences.",
+        extensions=(".dart",),
+    ),
+    Rule(
+        "MOB-05", ".env file bundled into Flutter app assets", "High", "medium", "CWE-200",
+        ("A02:2025", "A04:2025"), "11.2.4 Client Secrets (MASVS-STORAGE)",
+        re.compile(r"^\s*-\s*['\"]?(?:assets/)?\.env[\w.-]*['\"]?\s*$"),
+        "Everything in assets/ ships inside the APK / IPA and is readable. Keep only public config there and move "
+        "secrets behind your backend.",
+        path_globs=("pubspec.yaml", "*/pubspec.yaml"),
+    ),
+    # --- Web client storage & public env vars ---
+    Rule(
+        "WEB-01", "Auth token or secret stored in localStorage / sessionStorage", "Medium", "medium", "CWE-922",
+        ("A07:2025", "A04:2025"), "4.5.2 Client-Side Secrets",
+        re.compile(r"(?i)(?:localStorage|sessionStorage)\.setItem\s*\(\s*['\"`][^'\"`]*(?:token|jwt|session|password|secret|api_?key)"),
+        "Any XSS can read Web Storage. Keep session tokens in HttpOnly; Secure; SameSite cookies (BFF pattern) or in memory.",
+        extensions=(".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".html", ".vue", ".svelte"),
+    ),
+    Rule(
+        "WEB-02", "Secret-looking value exposed through a public client env variable", "High", "medium", "CWE-200",
+        ("A02:2025", "A04:2025"), "4.5.1 Client-Side Secrets",
+        re.compile(r"\b(?:NEXT_PUBLIC|VITE|REACT_APP|EXPO_PUBLIC|NUXT_PUBLIC|GATSBY|PUBLIC)_[A-Z0-9_]*(?:SECRET|PRIVATE|SERVICE_ROLE|PASSWORD|ADMIN_KEY)[A-Z0-9_]*"),
+        "Variables with these prefixes are compiled into the browser bundle. Rename to a server-only variable and call "
+        "the third-party API from your backend.",
+    ),
     # --- AI / LLM / Agents ---
     Rule(
         "LLM-01", "Model loaded with trust_remote_code=True (arbitrary code from model hub)", "High", "high", "CWE-494",
@@ -362,6 +415,7 @@ FILE_CHECK_META: dict[str, dict] = {
     "GIT-02": {"title": "Sensitive file present but not git-ignored", "cwe": "CWE-538", "owasp": ["A02:2025"], "module": "1.5.2 Secrets Management"},
     "GIT-03": {"title": "Sensitive file is tracked in git", "cwe": "CWE-540", "owasp": ["A02:2025", "A04:2025"], "module": "1.5.2 Secrets Management"},
     "GIT-04": {"title": ".env.example exists but .gitignore does not exclude .env", "cwe": "CWE-538", "owasp": ["A02:2025"], "module": "1.5.2 Secrets Management"},
+    "MOB-06": {"title": "iOS App Transport Security disabled (NSAllowsArbitraryLoads)", "cwe": "CWE-319", "owasp": ["A04:2025", "A02:2025"], "module": "11.2.1 Network (MASVS-NETWORK-1)"},
     "GHA-01": {"title": "pull_request_target workflow checks out untrusted PR code", "cwe": "CWE-829", "owasp": ["A03:2025", "A08:2025"], "module": "12C CI/CD Security"},
     "DOCKER-01": {"title": "Container base image uses :latest or no tag", "cwe": "CWE-1357", "owasp": ["A03:2025"], "module": "12A Container Security"},
     "DOCKER-02": {"title": "Container runs as root (no non-root USER in final stage)", "cwe": "CWE-250", "owasp": ["A02:2025"], "module": "12A Container Security"},
@@ -586,6 +640,21 @@ def check_workflow_file(rel: str, text: str) -> list[Finding]:
     )]
 
 
+ATS_RE = re.compile(r"<key>\s*NSAllowsArbitraryLoads(?:InWebContent|ForMedia)?\s*</key>\s*<true\s*/>")
+
+
+def check_plist(rel: str, text: str) -> list[Finding]:
+    m = ATS_RE.search(text)
+    if not m:
+        return []
+    line = text[: m.start()].count("\n") + 1
+    return [make_finding(
+        "MOB-06", "Medium", "high", rel, line, " ".join(m.group(0).split())[:140],
+        "Remove NSAllowsArbitraryLoads; serve every host over HTTPS with TLS 1.2+, and if a legacy host needs an "
+        "exception, scope it with NSExceptionDomains.",
+    )]
+
+
 FROM_RE = re.compile(r"^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)(?:\s+AS\s+(\S+))?", re.IGNORECASE)
 
 
@@ -694,6 +763,8 @@ def scan_repo(root: Path, only_files: set[str] | None = None,
 
         if is_dockerfile(path.name):
             findings.extend(check_dockerfile(rel, text))
+        if ext == ".plist":
+            findings.extend(check_plist(rel, text))
         if rel.startswith(".github/workflows/") and ext in (".yml", ".yaml"):
             findings.extend(check_workflow_file(rel, text))
 

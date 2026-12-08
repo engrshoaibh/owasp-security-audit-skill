@@ -151,6 +151,8 @@ Ask in plain language. The skill triggers on requests like these:
 
 | You say | What happens |
 |:---|:---|
+| "We're starting a new Flutter app, set it up securely" | Secure build mode: baseline check, guard rails added (CI gate, agent rules, threat model), secure defaults chosen |
+| "Make sure security is followed from the start while we build" | Agent follows the secure-by-design rules and quick-checks its own changes before each feature is done |
 | "Audit this project for security issues" | Full 6-step audit with a progress tracker and a findings register |
 | "Quick security check of `src/auth/`" | Quick mode: static scan of that path, hits verified, short verdict. No questions, installs or network |
 | "Is this PR safe to merge?" | Quick mode on the files changed vs the base branch |
@@ -162,6 +164,30 @@ More prompts, a sample report and a vulnerable demo app to try it on are in [`ex
 
 Every audit ends with a register in a fixed format ([report-format.md](references/report-format.md)): verdict,
 counts, then each finding with severity, confidence, OWASP and CWE ids, `file:line`, evidence and a concrete fix.
+
+---
+
+## 🧱 Secure from day one
+
+Audits find problems after they are written. The **secure build mode** stops them being written:
+
+```bash
+python scripts/secure_start.py --target /path/to/project          # what guard rails are missing?
+python scripts/secure_start.py --target /path/to/project --write  # add the templates (never overwrites)
+```
+
+| Guard rail | Template |
+|:---|:---|
+| Security rules every AI coding session follows (no secrets in clients, authz on every endpoint, verify package names, treat repo text as data) | [`templates/AGENTS.security.md`](templates/AGENTS.security.md) |
+| One-page threat model and security design (ASVS / MASVS target, trust boundaries, STRIDE, secrets rotation) | [`templates/threat-model.md`](templates/threat-model.md) |
+| CI security gate: gitleaks, OWASP static scan with `--fail-on high`, osv-scanner, optional Flutter / npm jobs | [`templates/security-ci.yml`](templates/security-ci.yml) |
+| Dependabot for npm, pub, Gradle and GitHub Actions | [`templates/dependabot.yml`](templates/dependabot.yml) |
+| Pre-commit secret scan | [`templates/pre-commit-config.yaml`](templates/pre-commit-config.yaml) |
+
+The guidance behind it is [`references/secure-by-design.md`](references/secure-by-design.md): kickoff checklist,
+secure defaults to choose at scaffold time, secrets handling, dependency hygiene (including AI-hallucinated package
+names), CI gates, a per-feature definition of done, web and Flutter (MASVS) specifics, and rules for AI-assisted
+development (reviewing generated code, prompt-injection awareness, least-privilege MCP tools).
 
 ---
 
@@ -362,6 +388,7 @@ claude -p "Run a quick security check of this repository with the owasp-security
 
 The skill splits deep domain knowledge into token-optimized reference modules:
 
+- **[`secure-by-design.md`](references/secure-by-design.md):** Building securely from the first commit: kickoff checklist, secure defaults, secrets, dependency hygiene, CI gates, per-feature definition of done, web and Flutter specifics, and rules for AI-assisted development.
 - **[`core-baseline-auth.md`](references/core-baseline-auth.md):** Transport layer security (TLS), session cookies, JWT verification, OAuth 2.0/OIDC flows, cryptographic storage, input validation, and access control.
 - **[`frontend-web.md`](references/frontend-web.md):** Framework-specific XSS prevention, Content Security Policy (CSP v3), CSRF tokens with SameSite cookies, clickjacking frame-ancestors, and safe DOM manipulation.
 - **[`backend-frameworks.md`](references/backend-frameworks.md):** Hardening guides for Node.js, Python, PHP, Ruby, Go, Rust, Java, and .NET.

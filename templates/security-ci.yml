@@ -1,0 +1,94 @@
+# Save as .github/workflows/security.yml. A security gate for every PR and push to main.
+# Pin versions: actions by full commit SHA (below), tool images by version (bump them on purpose, and pin
+# by digest for stricter supply-chain control). Remove the jobs that do not apply to your stack.
+name: Security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 3 * * 1"   # weekly: catches CVEs published after the code was merged
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0          # full history, so secrets in old commits are found too
+          persist-credentials: false
+      - name: gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.26.0 \
+            git /repo --redact --exit-code 1
+
+  sast:
+    name: OWASP static scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write    # only needed for the SARIF upload step
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      # Bump the tag to the latest release to get new rules (MOB-*, WEB-* need the release after v0.1.0).
+      - name: Fetch the scanner (standard library only, nothing to pip install)
+        run: |
+          git clone --depth 1 --branch v0.1.0 \
+            https://github.com/engrshoaibh/owasp-security-audit-skill.git "$RUNNER_TEMP/owasp-skill"
+      - name: Scan and fail on High or Critical
+        run: |
+          python "$RUNNER_TEMP/owasp-skill/scripts/loophole_scanner.py" --target . \
+            --format sarif --output owasp.sarif || true
+          python "$RUNNER_TEMP/owasp-skill/scripts/loophole_scanner.py" --target . --fail-on high
+      # Optional: show findings inline on PRs (GitHub code scanning). Pin the action to a commit SHA.
+      # - uses: github/codeql-action/upload-sarif@<full-commit-sha> # v4
+      #   if: always()
+      #   with:
+      #     sarif_file: owasp.sarif
+
+  dependencies:
+    name: Dependency CVEs (osv-scanner)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: osv-scanner (lockfiles for npm, pub, pip, Go, Maven, Gradle ...)
+        run: |
+          docker run --rm -v "$PWD:/src" ghcr.io/google/osv-scanner:v2.0.0 scan source -r /src
+
+  # --- Flutter apps: uncomment -------------------------------------------------------------
+  # flutter:
+  #   name: Flutter analyze and tests
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+  #       with:
+  #         persist-credentials: false
+  #     - uses: subosito/flutter-action@<full-commit-sha> # v2, pin before use
+  #       with:
+  #         channel: stable
+  #     - run: flutter pub get --enforce-lockfile
+  #     - run: flutter analyze --fatal-infos
+  #     - run: flutter test
+
+  # --- Web apps (npm): uncomment ---------------------------------------------------------
+  # npm:
+  #   name: npm audit
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+  #       with:
+  #         persist-credentials: false
+  #     - run: npm ci --ignore-scripts
+  #     - run: npm audit --audit-level=high

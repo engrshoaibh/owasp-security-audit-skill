@@ -79,6 +79,15 @@ CASES = [
      "      - uses: someorg/some-action@0123456789abcdef0123456789abcdef01234567 # v2"),
     ("LOOP-02", "agent.py", "ex = AgentExecutor(agent=a, tools=t)", "ex = AgentExecutor(agent=a, tools=t, max_iterations=5)"),
     ("LOOP-03", "worker.py", "while True:\n    poll()\n", "while True:\n    if done():\n        break\n"),
+    ("MOB-01", "android/app/src/main/AndroidManifest.xml", '<application android:usesCleartextTraffic="true">',
+     '<application android:usesCleartextTraffic="false">'),
+    ("MOB-02", "AndroidManifest.xml", '<application android:debuggable="true">', '<application android:label="app">'),
+    ("MOB-03", "AndroidManifest.xml", '<application android:allowBackup="true">', '<application android:allowBackup="false">'),
+    ("MOB-04", "lib/auth.dart", "await prefs.setString('access_token', token);",
+     "await prefs.setString('theme_mode', 'dark');"),
+    ("MOB-05", "pubspec.yaml", "    - .env", "    - assets/images/"),
+    ("WEB-01", "src/auth.ts", "localStorage.setItem('authToken', token);", "localStorage.setItem('theme', 'dark');"),
+    ("WEB-02", ".env.local", "NEXT_PUBLIC_STRIPE_SECRET_KEY=sk_x", "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_x"),
     ("SSRF-01", "fetch.py", "requests.get(url, allow_redirects=True)", "requests.get(url, allow_redirects=False)"),
 ]
 
@@ -117,6 +126,16 @@ class RuleCases(unittest.TestCase):
 
     def test_supabase_rls(self):
         self.assertIn("BAAS-02", rule_ids({"p.sql": "using ((auth.jwt() -> 'user_metadata' ->> 'role') = 'admin');\n"}))
+
+
+class MobileFileChecks(unittest.TestCase):
+    def test_ios_ats_disabled(self):
+        bad = "<dict>\n  <key>NSAppTransportSecurity</key>\n  <dict>\n    <key>NSAllowsArbitraryLoads</key>\n    <true/>\n  </dict>\n</dict>\n"
+        good = bad.replace("<true/>", "<false/>")
+        hits = [f for f in scan({"ios/Runner/Info.plist": bad}) if f.rule_id == "MOB-06"]
+        self.assertTrue(hits)
+        self.assertEqual(hits[0].line, 4)
+        self.assertNotIn("MOB-06", rule_ids({"ios/Runner/Info.plist": good}))
 
 
 class FalsePositiveControls(unittest.TestCase):

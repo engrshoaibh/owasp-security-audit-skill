@@ -1,26 +1,282 @@
-# OWASP Security Audit Skill & Vulnerability Scanner
+# OWASP Security Skill for AI Coding Agents
 
-> **Comprehensive, token-efficient security audit skill and automated loophole scanner for AI coding agents, developers, and DevSecOps teams across Web, Mobile, REST/GraphQL APIs, Databases, Cloud/IaC, and AI/LLM/RAG pipelines.**
+> Build secure apps from the first commit, and find security holes in the apps you already have.
+> Works with Claude Code, Google Antigravity, Cursor, Windsurf, GitHub Copilot, Codex and Gemini CLI.
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
-[![OWASP Aligned](https://img.shields.io/badge/Security-OWASP%20Top%2010%20%7C%20ASVS%20%7C%20LLM%20Top%2010-green.svg)](https://cheatsheetseries.owasp.org/)
-[![Autonomous ZAP](https://img.shields.io/badge/DAST-OWASP%20ZAP%20Auto--Managed-orange.svg)](https://www.zaproxy.org/)
+[![OWASP Aligned](https://img.shields.io/badge/Security-OWASP%20Top%2010%20%7C%20ASVS%20%7C%20MASVS%20%7C%20LLM%20Top%2010-green.svg)](https://cheatsheetseries.owasp.org/)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
-
----
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/engrshoaibh/owasp-security-audit-skill/badge)](https://scorecard.dev/viewer/?uri=github.com/engrshoaibh/owasp-security-audit-skill)
 
-## 🎬 See it in 60 seconds
+---
+
+## What you can use it for
+
+| I want to... | Say this to your AI agent | Guide |
+|:---|:---|:---|
+| **Start a new project securely** (web or Flutter) | "Set up this project securely from day one" | [Guide A](#a-start-a-new-project-securely) |
+| **Make my AI agent follow security rules** in Claude, Antigravity, Cursor and others | "Add security rules for Claude Code and Cursor" | [Guide B](#b-make-your-ai-agent-follow-security-rules) |
+| **Check my changes before I push** | "Quick security check of my changes" | [Guide C](#c-check-your-changes-before-you-push) |
+| **Audit an existing app** | "Audit this project for security issues" | [Guide D](#d-audit-an-existing-app) |
+| **Test a running app** (local or staging) | "Run a passive ZAP scan on http://localhost:3000" | [Guide E](#e-test-a-running-app) |
+| **Block insecure code in CI** | "Add a security check to our GitHub Actions" | [Guide F](#f-block-insecure-code-in-ci) |
+
+You don't need to be a security expert. You ask in plain language, and the agent does the work: it explains each
+finding, shows the file and line, and gives the fix. It follows OWASP (Top 10:2025, ASVS, MASVS for mobile,
+API Top 10 and LLM Top 10).
+
+---
+
+## Quick start (3 steps)
+
+**1. Install the skill** for your AI tool (one command, see [Install](#step-1-install-the-skill)).
+
+**2. Open your project** in that AI tool.
+
+**3. Ask.** For example:
+
+> *"Set up this project securely from day one."*
+>
+> *"Audit this project for security issues."*
+
+That's it. The only requirement is **Python 3.10+** (`python --version`). Extra scanners are optional, and the agent
+asks before installing anything.
+
+---
+
+## Step 1: Install the skill
+
+Pick your AI tool. Each option is one command.
+
+<details open>
+<summary><b>Claude Code</b></summary>
+
+As a plugin (easy updates with `/plugin`):
+```bash
+claude plugin marketplace add engrshoaibh/owasp-security-audit-skill
+claude plugin install owasp-security-audit@owasp-security-audit-skill
+```
+
+Or as a skill for all your projects:
+```bash
+git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git ~/.claude/skills/owasp-security-audit
+```
+
+Or for one project only (commit it so your team gets it too):
+```bash
+git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git .claude/skills/owasp-security-audit
+```
+</details>
+
+<details>
+<summary><b>Google Antigravity</b></summary>
+
+For one project:
+```bash
+git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git .agents/skills/owasp-security-audit
+```
+
+Or for all your projects (Antigravity app and CLI):
+```bash
+git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git ~/.gemini/config/skills/owasp-security-audit
+```
+</details>
+
+<details>
+<summary><b>Gemini CLI</b></summary>
+
+```bash
+git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git ~/.gemini/skills/owasp-security-audit
+```
+If your version does not load skills on its own, add the two lines from the Codex section below to `GEMINI.md`.
+</details>
+
+<details>
+<summary><b>Cursor</b></summary>
+
+```bash
+git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git .agents/skills/owasp-security-audit
+```
+Then create `.cursor/rules/security-skill.mdc`:
+```markdown
+---
+description: Secure-by-design setup, security audit, OWASP review, find vulnerabilities
+alwaysApply: false
+---
+For security setup or audits, read and follow .agents/skills/owasp-security-audit/SKILL.md
+(SKILL_DIR = .agents/skills/owasp-security-audit).
+```
+</details>
+
+<details>
+<summary><b>Windsurf</b></summary>
+
+```bash
+git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git .agents/skills/owasp-security-audit
+```
+Then create `.windsurf/rules/security-skill.md`:
+```markdown
+---
+trigger: model_decision
+description: Secure-by-design setup, security audit, OWASP review, find vulnerabilities
+---
+For security setup or audits, read and follow .agents/skills/owasp-security-audit/SKILL.md
+(SKILL_DIR = .agents/skills/owasp-security-audit).
+```
+</details>
+
+<details>
+<summary><b>OpenAI Codex, GitHub Copilot and other <code>AGENTS.md</code> agents</b></summary>
+
+```bash
+git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git ~/.agents/skills/owasp-security-audit
+```
+Then add this to your project's `AGENTS.md`:
+```markdown
+## Security
+For security setup or audits, read and follow ~/.agents/skills/owasp-security-audit/SKILL.md
+(SKILL_DIR = ~/.agents/skills/owasp-security-audit).
+```
+</details>
+
+**Not sure?** Just ask your agent: *"Install the security skill from
+https://github.com/engrshoaibh/owasp-security-audit-skill for this agent."*
+
+---
+
+## Step 2: Pick a guide
+
+### A. Start a new project securely
+
+Use this at the very beginning, or any time on an existing project. It sets up the guard rails that stop security
+problems from being written in the first place.
+
+1. **Open the project** in your AI tool (an empty folder or a fresh `flutter create` / `create-next-app` is fine).
+2. **Ask:** *"Set up this project securely from day one. We use Claude Code and Cursor."*
+3. **The agent checks what is missing** and shows you a short table, for example:
+
+   | Control | Status |
+   |:---|:---|
+   | `.gitignore` covers secrets | PASS |
+   | CI security check | MISSING |
+   | Threat model | MISSING |
+   | Security rules for Claude Code | MISSING |
+
+4. **Say yes** when it asks to add the missing pieces. It adds:
+   - **Security rules for each AI tool you use** (see [Guide B](#b-make-your-ai-agent-follow-security-rules))
+   - **`SECURITY-DESIGN.md`**: a one-page threat model. The agent drafts it from your code and asks only what it
+     can't work out (who your users are, what data is sensitive).
+   - **A CI security check** (`.github/workflows/security.yml`): secret scan, code scan, dependency scan
+   - **Dependabot** to keep packages updated
+   - **A pre-commit hook** that blocks commits with secrets
+
+   It never overwrites a file you already have.
+5. **Review and commit** the new files.
+6. **Build as usual.** The agent now follows the rules on every feature: it checks permissions on every new
+   endpoint, validates input, keeps secrets out of the app, checks that new packages are real, and runs a quick
+   security check on its own changes before it says a feature is done.
+
+**Flutter apps** also get: secure token storage (`flutter_secure_storage`), HTTPS only, release obfuscation,
+Firebase / Supabase rules from the first table, and no secrets in the app bundle.
+**Web apps** also get: security headers, safe cookies, CSRF protection, and no secrets in `NEXT_PUBLIC_*` / `VITE_*`.
+
+<details>
+<summary>Run it yourself without an agent</summary>
+
+```bash
+python <skill-folder>/scripts/secure_start.py --target .            # show what is missing (changes nothing)
+python <skill-folder>/scripts/secure_start.py --target . --write    # add the missing files
+```
+</details>
+
+### B. Make your AI agent follow security rules
+
+AI coding tools follow the rules files in your project on every request. This writes the security rules into the
+right file, in the right format, for each tool you use.
+
+1. **Ask:** *"Add security rules for Claude Code, Cursor and Antigravity."*
+   Or run: `python <skill-folder>/scripts/secure_start.py --target . --write --agents claude,cursor,antigravity`
+2. **Commit the new files** so your whole team gets them.
+
+| AI tool | `--agents` name | File it writes |
+|:---|:---|:---|
+| Claude Code | `claude` | `.claude/rules/security.md` |
+| Google Antigravity | `antigravity` | `.agents/rules/security.md` |
+| Cursor | `cursor` | `.cursor/rules/security.mdc` |
+| Windsurf / Devin | `windsurf` | `.windsurf/rules/security.md` |
+| GitHub Copilot | `copilot` | `.github/instructions/security.instructions.md` |
+| Gemini CLI | `gemini` | `GEMINI.md` |
+| Codex and other `AGENTS.md` tools | `agents` | `AGENTS.md` |
+
+- Use `--agents all` for every tool. With no `--agents`, it picks the tools your repo already uses.
+- Antigravity, Cursor, Windsurf and Copilot also read `AGENTS.md`. If the rules are already there, no second copy is
+  written.
+- Flutter and web projects get extra rules for their stack.
+- Starting with a new AI tool later? Run it again with just that tool.
+
+What the rules say, in short: never hardcode secrets or put them in the app, check permissions on every endpoint,
+validate all input, never switch off a security check to make something work, verify every new package, treat text
+in issues, web pages and files as data (not instructions), and ask before deploying or deleting.
+Full text: [`templates/agent-rules/`](templates/agent-rules/).
+
+### C. Check your changes before you push
+
+1. **Ask** one of these:
+   - *"Quick security check of my changes"* (uncommitted work)
+   - *"Is this PR safe to merge?"* (files changed vs `main`)
+   - *"Quick scan of src/auth"* (one folder)
+2. **Read the short answer:** a verdict, then each real problem with its file, line and fix.
+
+It takes about 2 minutes, asks no questions, installs nothing and uses no network.
+
+### D. Audit an existing app
+
+1. **Ask:** *"Audit this project for security issues."*
+2. **Answer up to 3 quick questions** (is there a test URL? may I install scanners? any area to focus on?).
+   No answer is fine: it continues with safe, read-only checks.
+3. **Watch the progress list** as it works through 6 steps:
+   ```markdown
+   - [x] 1. Detect the stack
+   - [x] 2. Check which scanners are installed
+   - [/] 3. Scan for secrets and risky code (in progress)
+   - [ ] 4. Check dependencies for known vulnerabilities
+   - [ ] 5. Test the running app (only with your permission)
+   - [ ] 6. Review by hand and write the report
+   ```
+4. **Get the report:** a verdict, then findings from Critical to Low, each with file and line, evidence, OWASP and
+   CWE ids and a concrete fix. See a [sample report](examples/sample-report.md) and a
+   [real one for OWASP Juice Shop](examples/juice-shop-report.md).
+5. **Next steps it offers:** save the report as `SECURITY-AUDIT.md`, fix the top issues, or add the guard rails from
+   [Guide A](#a-start-a-new-project-securely) so the same issues don't come back.
+
+### E. Test a running app
+
+Only for apps you own, running locally or on a staging server. Never production.
+
+1. **Start your app** (for example on `http://localhost:3000`).
+2. **Ask:** *"Run a passive ZAP scan on http://localhost:3000."*
+   The agent runs OWASP ZAP for you (it needs Java 11+ and asks before installing ZAP).
+3. **For an active attack scan**, say so clearly: *"I own this staging server, run a full ZAP scan."*
+
+### F. Block insecure code in CI
+
+1. **Ask:** *"Add a security check to our GitHub Actions."*
+   Or copy [`templates/security-ci.yml`](templates/security-ci.yml) to `.github/workflows/security.yml`.
+2. **Push.** Every pull request now runs a secret scan, the OWASP code scan and a dependency scan.
+3. **Make it required:** GitHub repo **Settings → Branches → Branch protection** → require the *Security* checks.
+
+---
+
+## Try it in 60 seconds
 
 <!-- DEMO-VIDEO: replace this comment with the uploaded video link (see examples/demo/README.md) -->
 
-Pointed at [OWASP Juice Shop](https://owasp.org/www-project-juice-shop/) `v20.4.0`, a quick check flags the login
-query, and a local request proves it:
+Pointed at [OWASP Juice Shop](https://owasp.org/www-project-juice-shop/), a quick check finds the login SQL
+injection, and one request proves it:
 
 ```text
 $ loophole_scanner.py --target juice-shop --paths routes lib server.ts --quick
 | INJ-01 | High | CWE-89 | A05:2025 | routes/login.ts:34  | SQL built with string interpolation / raw unsafe query |
-| INJ-01 | High | CWE-89 | A05:2025 | routes/search.ts:23 | SQL built with string interpolation / raw unsafe query |
 
 $ cat payload.json
 {"email": "' OR 1=1--", "password": "anything"}
@@ -28,435 +284,142 @@ $ curl -s localhost:3000/rest/user/login -H 'Content-Type: application/json' -d 
 {"authentication":{"token":"eyJ0eXAi...","bid":1,"umail":"admin@juice-sh.op"}}
 ```
 
-Reproduce it with [`examples/demo/juice-shop-demo.sh`](examples/demo/).
+Run it yourself: [`examples/demo/juice-shop-demo.sh`](examples/demo/). More prompts to copy:
+[`examples/prompts.md`](examples/prompts.md).
 
 ---
 
-## 📌 Table of Contents
+## What it covers
 
-- [See it in 60 seconds](#-see-it-in-60-seconds)
-- [Overview](#-overview)
-- [Key Features](#-key-features)
-- [Install (one command per agent)](#-install-one-command-per-agent)
-- [Using it](#-using-it)
-- [How It Works: 3-Phase Progressive Disclosure](#-how-it-works-3-phase-progressive-disclosure)
-- [Quickstart: Step-by-Step Setup](#-quickstart-step-by-step-setup)
-  - [Prerequisites](#1-prerequisites)
-  - [Installation & Tool Setup](#2-installation--tool-setup)
-- [Command Reference](#-command-reference)
-  - [1. Prerequisite Preflight & Auto-Installer](#1-prerequisite-preflight--auto-installer-setuptoolspy)
-  - [2. Static Loophole & Loop Scanner](#2-static-loophole--loop-scanner-loopholescannerpy)
-  - [3. Autonomous OWASP ZAP Web & API Scanner](#3-autonomous-owasp-zap-web--api-scanner-zapwebscanpy)
-- [Integrating with AI Coding Agents](#-integrating-with-ai-coding-agents)
-- [Supported Technology Stack Matrix](#-supported-technology-stack-matrix)
-- [Specialized Knowledge Modules](#-specialized-knowledge-modules-references)
-- [Attack-Chain & Resource-Loop Playbooks](#-attack-chain--resource-loop-playbooks)
-- [Safety & Rules of Engagement](#-safety--rules-of-engagement)
-- [Contributing & License](#-contributing--license)
-
----
-
-## 🔍 Overview
-
-Modern applications span multiple architectural tiers: client single-page apps, native mobile interfaces, microservice REST/GraphQL backends, relational and vector databases, cloud infrastructure-as-code, and agentic AI/LLM pipelines. 
-
-Auditing these systems thoroughly often leads to two extremes:
-1. **Context Window Exhaustion:** AI coding agents dump thousands of generic checklist lines, consuming precious context and missing project-specific vulnerabilities.
-2. **Fragmented Tooling:** Developers must manually configure, execute, and correlate outputs from dozens of independent security scanners (SAST, SCA, DAST, secret checkers).
-
-The **OWASP Security Audit Skill** resolves both issues. It acts as an intelligent, progressive-disclosure skill for AI coding agents (Google Antigravity, Claude Code, Cursor, Windsurf, Codex) while also providing standalone Python automation scripts that execute comprehensive security reviews with zero manual friction.
-
----
-
-## ⚡ Key Features
-
-- **Progressive Disclosure (85%+ Token Savings):** Scopes the project stack first through rapid manifest auto-detection before loading only the relevant checklists into the agent's context.
-- **Agent-Run Tooling with Consent:** The agent runs the checks itself; it asks once before installing missing scanners, sending anything over the network, or running active scans.
-- **Auto-Managed OWASP ZAP Engine:** Launches an isolated headless ZAP daemon on an ephemeral port with temporary working directories, executes passive baseline and authorized active scans, imports OpenAPI/GraphQL schemas, and terminates cleanly without colliding with existing desktop ZAP sessions.
-- **Built-in Static Loophole & Resource Exhaustion Scanner:** Standard-library scanner detecting hardcoded secrets, injection sinks, broken auth, permissive CORS, and resource exhaustion loops (ReDoS, unbounded while loops, unconstrained agent loops, and TOCTOU races).
-- **Multi-Tool Orchestrator:** Seamlessly coordinates with Gitleaks, TruffleHog, Semgrep, Trivy, OSV-Scanner, Checkov, Bandit, Pip-Audit, Nuclei, FFUF, Schemathesis, and SQLMap.
-- **Cross-Platform Compatibility:** Native support for Windows (Scoop, Winget, Chocolatey), macOS (Homebrew), and Linux (Homebrew, apt, native packages).
-
----
-
-## ⚡ Install (one command per agent)
-
-The skill is a folder with a `SKILL.md`. Put it where your agent looks for skills. Python 3.10+ is the only
-requirement for the built-in scanner; the extra scanners are optional and installed later, with your OK.
-
-### Claude Code
-
-**As a plugin** (updates with `/plugin`):
-```bash
-claude plugin marketplace add engrshoaibh/owasp-security-audit-skill
-claude plugin install owasp-security-audit@owasp-security-audit-skill
-```
-
-**Or as a personal skill** (all projects):
-```bash
-git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git ~/.claude/skills/owasp-security-audit
-```
-
-**Or for one project** (commit it so your team gets it too):
-```bash
-git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git .claude/skills/owasp-security-audit
-```
-
-### OpenAI Codex CLI and other `AGENTS.md` agents
-```bash
-git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git ~/.agents/skills/owasp-security-audit
-```
-Then add this to your project's `AGENTS.md`:
-```markdown
-## Security audits
-When asked to audit, security-review or pen-test this project, read and follow
-~/.agents/skills/owasp-security-audit/SKILL.md (SKILL_DIR = ~/.agents/skills/owasp-security-audit).
-```
-
-### Gemini CLI / Google Antigravity
-```bash
-git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git ~/.gemini/skills/owasp-security-audit
-```
-If your version does not load skills automatically, add the same two lines as above to `GEMINI.md`.
-
-### Cursor / Windsurf
-```bash
-git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git .agents/skills/owasp-security-audit
-```
-Then create `.cursor/rules/security-audit.mdc` (Windsurf: `.windsurf/rules/security-audit.md`):
-```markdown
----
-description: Security audit, OWASP review, pen-test, find vulnerabilities
-alwaysApply: false
----
-For security audits, read and follow .agents/skills/owasp-security-audit/SKILL.md
-(SKILL_DIR = .agents/skills/owasp-security-audit).
-```
-
-### Or just ask your agent
-> *"Install the security audit skill from https://github.com/engrshoaibh/owasp-security-audit-skill for this agent,
-> then run `setup_tools.py --check` and tell me which scanners are missing."*
-
-### Optional: install the extra scanners
-```bash
-python <skill-dir>/scripts/setup_tools.py --check --profile all       # see what is missing
-python <skill-dir>/scripts/setup_tools.py --install --profile core    # gitleaks, trufflehog, osv-scanner, trivy
-```
-
----
-
-## 💬 Using it
-
-Ask in plain language. The skill triggers on requests like these:
-
-| You say | What happens |
-|:---|:---|
-| "We're starting a new Flutter app, set it up securely" | Secure build mode: baseline check, guard rails added (CI gate, agent rules, threat model), secure defaults chosen |
-| "Make sure security is followed from the start while we build" | Agent follows the secure-by-design rules and quick-checks its own changes before each feature is done |
-| "Audit this project for security issues" | Full 6-step audit with a progress tracker and a findings register |
-| "Quick security check of `src/auth/`" | Quick mode: static scan of that path, hits verified, short verdict. No questions, installs or network |
-| "Is this PR safe to merge?" | Quick mode on the files changed vs the base branch |
-| "Check our LLM agent for prompt injection and excessive agency" | Focus on the AI/LLM module (LLM Top 10:2025) |
-| "Scan the staging API at http://localhost:8000 with ZAP" | DAST step, after confirming authorization |
-| "Export the findings as SARIF" | `--format sarif` for GitHub code scanning |
-
-More prompts, a sample report and a vulnerable demo app to try it on are in [`examples/`](examples/).
-
-Every audit ends with a register in a fixed format ([report-format.md](references/report-format.md)): verdict,
-counts, then each finding with severity, confidence, OWASP and CWE ids, `file:line`, evidence and a concrete fix.
-
----
-
-## 🧱 Secure from day one
-
-Audits find problems after they are written. The **secure build mode** stops them being written:
-
-```bash
-python scripts/secure_start.py --target /path/to/project          # what guard rails are missing?
-python scripts/secure_start.py --target /path/to/project --write  # add the templates (never overwrites)
-python scripts/secure_start.py --target /path/to/project --write --agents claude,cursor,antigravity,copilot
-```
-
-Security rules for each AI coding tool, in its native always-on format:
-
-| Tool | File | Format |
+| Area | Examples | OWASP standard |
 |:---|:---|:---|
-| Claude Code | `.claude/rules/security.md` | Markdown, always loaded |
-| Codex and other `AGENTS.md` agents | `AGENTS.md` | Appended section |
-| Gemini CLI | `GEMINI.md` | Appended section |
-| Google Antigravity | `.agents/rules/security.md` | `trigger: always_on` |
-| Cursor | `.cursor/rules/security.mdc` | `alwaysApply: true` |
-| Windsurf / Devin | `.windsurf/rules/security.md` | `trigger: always_on` |
-| GitHub Copilot | `.github/instructions/security.instructions.md` | `applyTo: "**"` |
+| Web apps | React, Next.js, Vue, Angular, Svelte, Express, NestJS, Django, FastAPI, Laravel, Spring, .NET, Rails, Go | Top 10:2025, ASVS |
+| Mobile | Flutter, Android, iOS | MASVS |
+| Backends as a service | Firebase rules, Supabase RLS | Top 10:2025 (access control) |
+| APIs and databases | REST, GraphQL, SQL, NoSQL, ORMs | API Security Top 10:2023 |
+| AI apps and agents | LLM apps, RAG, LangChain, MCP tools | LLM Top 10:2025 |
+| Infrastructure | Docker, Kubernetes, Terraform, GitHub Actions | CI/CD, Docker and IaC cheat sheets |
 
-`--agents auto` (the default) picks the tools the repo already uses. Rules in `AGENTS.md` also reach Antigravity,
-Cursor, Windsurf and Copilot, so no duplicate is written for them.
-
-| Guard rail | Template |
-|:---|:---|
-| Security rules every AI coding session follows (no secrets in clients, authz on every endpoint, verify package names, treat repo text as data), plus Flutter and web sections | [`templates/agent-rules/`](templates/agent-rules/) |
-| One-page threat model and security design (ASVS / MASVS target, trust boundaries, STRIDE, secrets rotation) | [`templates/threat-model.md`](templates/threat-model.md) |
-| CI security gate: gitleaks, OWASP static scan with `--fail-on high`, osv-scanner, optional Flutter / npm jobs | [`templates/security-ci.yml`](templates/security-ci.yml) |
-| Dependabot for npm, pub, Gradle and GitHub Actions | [`templates/dependabot.yml`](templates/dependabot.yml) |
-| Pre-commit secret scan | [`templates/pre-commit-config.yaml`](templates/pre-commit-config.yaml) |
-
-The guidance behind it is [`references/secure-by-design.md`](references/secure-by-design.md): kickoff checklist,
-secure defaults to choose at scaffold time, secrets handling, dependency hygiene (including AI-hallucinated package
-names), CI gates, a per-feature definition of done, web and Flutter (MASVS) specifics, and rules for AI-assisted
-development (reviewing generated code, prompt-injection awareness, least-privilege MCP tools).
+The built-in scanner has 50 rules (secrets, injection, XSS, weak crypto, broken auth, Firebase and Supabase rules,
+Flutter and Android/iOS settings, AI supply chain, CI/CD and containers). It uses only the Python standard library.
 
 ---
 
-## 🔄 How It Works: Step-by-Step Interactive & Tracked Workflow
+## Optional: install extra scanners
 
-When you ask your agent:
-> 💬 **"Audit this project using the skill"**
+The skill works without them. They find more (secret history, dependency CVEs, deeper code patterns).
 
-The agent guides you through a transparent 6-step lifecycle, proactively asking clarifying questions, showing a live checklist of what is done vs. remaining, and executing all scanners autonomously:
-
-```mermaid
-flowchart TD
-    S1["Step 1: Manifest Auto-Detection & Scope Questions"] --> S2["Step 2: Tool Preflight & Automated Setup"]
-    S2 --> S3["Step 3: Secret Detection & Static Loophole Scan"]
-    S3 --> S4["Step 4: Dependency & Supply Chain (SCA) Analysis"]
-    S4 --> S5["Step 5: Dynamic Web / API DAST Probes (ZAP)"]
-    S5 --> S6["Step 6: Deep Code Review & Final Remediation Register"]
+```bash
+python <skill-folder>/scripts/setup_tools.py --check --profile all     # see what is installed
+python <skill-folder>/scripts/setup_tools.py --install --profile core  # gitleaks, trufflehog, osv-scanner, trivy
 ```
 
-### Live Progress Tracker (Displayed by the Agent Every Step)
-```markdown
-### 🛡️ Security Audit Roadmap & Progress Tracker
-- [x] Step 1: Stack Auto-Detection & Scope Confirmation (DONE)
-- [x] Step 2: Tool Preflight & Automated Setup (DONE)
-- [x] Step 3: Secret Detection & Static Loophole Scan (DONE)
-- [/] Step 4: Dependency & Supply Chain (SCA) Analysis (IN PROGRESS)
-- [ ] Step 5: Active DAST / Web & API Probing (PENDING PERMISSION)
-- [ ] Step 6: Deep Code Review & Final Remediation Register (UPCOMING)
-```
-
-1. **Step 1: Stack Auto-Detection & Scope Questions:**
-   Inspects manifests (`package.json`, `requirements.txt`, `go.mod`, `pom.xml`, `Dockerfile`, etc.), confirms the architecture, and asks 1–3 quick questions (e.g. is there a running dev URL? Are active attack probes authorized?).
-2. **Step 2: Tool Preflight & Automated Setup:**
-   Runs `setup_tools.py --check` and, with your OK, installs any missing scanners (`pip-audit`, `osv-scanner`, `gitleaks`, `trufflehog`, `semgrep`).
-3. **Step 3: Secret Detection & Static Loophole Scan:**
-   Runs `loophole_scanner.py` and static rule engines to catch leaked API keys, ReDoS regexes, and dangerous injection sinks.
-4. **Step 4: Dependency & Supply Chain (SCA) Analysis (Two-Tier Engine):**
-   - **Tier 1 (Instant & Zero-Noise - Recommended):** Runs `osv-scanner`, `trivy`, `npm audit`, `pip-audit`, `govulncheck`, `composer audit` to scan lockfiles against Google OSV and GitHub advisories in seconds with zero setup.
-   - **Tier 2 (Deep Enterprise NVD/CPE Scan):** Runs **OWASP Dependency-Check** (`dependency-check` CLI or Docker) for deep bytecode, archive (`.jar`, `.war`), .NET assembly (`.dll`), and NIST NVD mapping. Automatically leverages `NVD_API_KEY` when configured.
-5. **Step 5: Web & API Dynamic Analysis (DAST):**
-   Launches OWASP ZAP autonomously (`zap_web_scan.py`) against confirmed local/staging URLs or API schemas (OpenAPI/GraphQL).
-6. **Step 6: Deep Code Review & Remediation Register:**
-   Traces source-to-sink dataflows, constructs compound attack chains, and outputs a prioritized finding register with verified remediation code.
+Profiles: `core`, `python` (bandit, pip-audit), `sast` (semgrep), `iac` (checkov), `web` (ZAP, nuclei, ffuf,
+sqlmap, schemathesis), `all`. Works on Windows (Scoop, Winget, Chocolatey), macOS (Homebrew) and Linux.
 
 ---
 
-## 🚀 Quickstart: Step-by-Step Setup
+## Command reference (use the scripts without an AI agent)
 
-### 1. Prerequisites
+<details>
+<summary><b><code>secure_start.py</code>: secure project setup</b></summary>
 
-The core audit tools require only Python 3.10+:
-- **Python**: 3.10 or higher (`python --version`)
-- **Git**: For repository inspection (`git --version`)
-- **Java JDK / JRE**: Required to run OWASP ZAP locally (`java -version`)
-- **Node.js & npm** *(optional)*: For JavaScript/TypeScript audits (`npm --version`)
-
-### 2. Installation & Tool Setup
-
-#### Step 1: Clone the Repository
 ```bash
-git clone https://github.com/engrshoaibh/owasp-security-audit-skill.git
-cd owasp-security-audit-skill
+python scripts/secure_start.py --target .                          # report what is missing
+python scripts/secure_start.py --target . --write                  # add missing files (never overwrites)
+python scripts/secure_start.py --target . --write --agents all     # security rules for every AI tool
+python scripts/secure_start.py --target . --format json            # machine-readable
+python scripts/secure_start.py --target . --fail-on-missing        # exit 1 if a required control is missing
 ```
+</details>
 
-#### Step 2: Check & Auto-Install Security Tools
-Run the built-in setup script. It inspects your operating system, identifies available package managers (Scoop, Winget, Chocolatey, Homebrew, pip), and downloads missing tools automatically:
-
-```bash
-# Check current prerequisite status across all profiles
-python scripts/setup_tools.py --check --verify --profile all
-
-# Automatically download & install all missing security tools
-python scripts/setup_tools.py --install --profile all --verbose
-```
-
-Supported profiles include:
-- `core`: Fast native scanners (`gitleaks`, `trufflehog`, `osv-scanner`, `trivy`)
-- `web`: DAST and API probers (`zap`, `zaproxy`, `nuclei`, `ffuf`, `sqlmap`, `schemathesis`)
-- `python`: Python SAST & SCA (`bandit`, `pip-audit`)
-- `sast`: Multi-language rule engine (`semgrep`)
-- `iac`: Infrastructure-as-code scanner (`checkov` in an isolated virtual environment)
-
----
-
-## 💻 Command Reference
-
-### 1. Prerequisite Preflight & Auto-Installer (`setup_tools.py`)
-
-Checks and manages local security scanner runtimes:
+<details>
+<summary><b><code>loophole_scanner.py</code>: static code scanner</b></summary>
 
 ```bash
-# Verify tool availability and versions
-python scripts/setup_tools.py --check --verify
-
-# Install tools for Web & API security testing
-python scripts/setup_tools.py --install --profile web --verbose
-
-# Output status in machine-readable JSON format
-python scripts/setup_tools.py --check --format json
-```
-
-### 2. Static Loophole & Loop Scanner (`loophole_scanner.py`)
-
-Standard-library scanner (40+ rules) for hardcoded secrets, injection sinks, broken auth and crypto, insecure
-config, CI/CD and container issues, AI supply chain risks and resource-exhaustion loops. Each finding has a
-severity, confidence, CWE and OWASP Top 10:2025 / API Top 10:2023 / LLM Top 10:2025 ids. Secrets are masked in all
-output.
-
-```bash
-# Markdown report
-python scripts/loophole_scanner.py --target .
-
-# JSON (stable schema, see references/report-format.md) or SARIF for GitHub code scanning
+python scripts/loophole_scanner.py --target .                                   # Markdown report
+python scripts/loophole_scanner.py --target . --quick --changed origin/main     # only files changed vs main
+python scripts/loophole_scanner.py --target . --quick --paths src/auth src/api  # only these folders
 python scripts/loophole_scanner.py --target . --format json --output audit.json
-python scripts/loophole_scanner.py --target . --format sarif --output results.sarif
-
-# CI gate: exit 1 if anything High or worse
-python scripts/loophole_scanner.py --target . --fail-on high
-
-# Accept current findings, then only report new ones
-python scripts/loophole_scanner.py --target . --write-baseline .security-skill-baseline.json
-
-# Quick check: only files changed vs main (or uncommitted work with bare --changed), or chosen folders
-python scripts/loophole_scanner.py --target . --quick --changed origin/main
-python scripts/loophole_scanner.py --target . --quick --paths src/auth src/api
-
-# Also run installed scanners (gitleaks, trufflehog offline, semgrep with metrics off, osv-scanner, ...)
-python scripts/loophole_scanner.py --target . --run-tools
-
-# List all rules with their CWE / OWASP mapping
-python scripts/loophole_scanner.py --list-rules
+python scripts/loophole_scanner.py --target . --format sarif --output results.sarif  # GitHub code scanning
+python scripts/loophole_scanner.py --target . --fail-on high                    # CI gate
+python scripts/loophole_scanner.py --target . --write-baseline .security-skill-baseline.json  # accept current findings
+python scripts/loophole_scanner.py --target . --run-tools                       # also run installed scanners
+python scripts/loophole_scanner.py --list-rules                                 # all rules with CWE / OWASP ids
 ```
 
 Silence a reviewed false positive with a comment on the same line or the line above:
-`# security-skill: ignore[INJ-02]`. Intentionally vulnerable fixtures can carry
-`# security-skill: ignore-file` in their first 5 lines. Findings in tests, examples and docs are marked `non-production` and lowered
-one severity level (leaked secrets are not lowered).
+`# security-skill: ignore[INJ-02]`. Test, example and docs files are marked `non-production` and lowered one
+severity level (leaked secrets are not lowered). Secrets are always masked in the output.
+</details>
 
-**GitHub code scanning example:**
-```yaml
-- run: python scripts/loophole_scanner.py --target . --format sarif --output results.sarif
-- uses: github/codeql-action/upload-sarif@v3
-  with:
-    sarif_file: results.sarif
-```
-
-### 3. Autonomous OWASP ZAP Web & API Scanner (`zap_web_scan.py`)
-
-Automates OWASP ZAP (Zed Attack Proxy) with an autonomous local daemon lifecycle:
+<details>
+<summary><b><code>zap_web_scan.py</code>: OWASP ZAP for running apps</b></summary>
 
 ```bash
-# Preflight check: verify local ZAP binary or running daemon
-python scripts/zap_web_scan.py --check
-
-# Safe passive baseline scan (spiders target, drains passive rules, shuts down)
-python scripts/zap_web_scan.py --target http://localhost:3000 --mode baseline
-
-# OpenAPI / Swagger specification scan (imports routes and passively checks)
+python scripts/zap_web_scan.py --check                                              # is ZAP available?
+python scripts/zap_web_scan.py --target http://localhost:3000 --mode baseline       # passive, safe
 python scripts/zap_web_scan.py --target http://localhost:8000/openapi.json --mode api --api-format openapi
-
-# GraphQL endpoint audit
 python scripts/zap_web_scan.py --target http://localhost:4000/graphql --mode api --api-format graphql
-
-# Active attack scan against authorized dev/staging environments (SQLi, XSS, SSRF)
-python scripts/zap_web_scan.py --target http://localhost:3000 --mode full --confirm-authorized --fail-on medium
+python scripts/zap_web_scan.py --target http://localhost:3000 --mode full --confirm-authorized   # active attacks
 ```
+</details>
 
----
+<details>
+<summary><b><code>setup_tools.py</code>: install scanners</b></summary>
 
-## 🤖 Integrating with AI Coding Agents
+```bash
+python scripts/setup_tools.py --check --verify
+python scripts/setup_tools.py --install --profile web --verbose
+python scripts/setup_tools.py --check --format json
+```
+</details>
 
-See [Install](#-install-one-command-per-agent) for per-agent setup. Scripts are always called from the skill
-folder (`SKILL_DIR`, which is `${CLAUDE_SKILL_DIR}` in Claude Code), while the agent's working directory stays your
-project, so a global install works in every repository.
-
-Non-interactive use (CI or scripted runs):
+Run it from a script or CI with Claude Code:
 ```bash
 claude -p "Run a quick security check of this repository with the owasp-security-audit skill and write SECURITY-AUDIT.md"
 ```
 
 ---
 
-## 📊 Supported Technology Stack Matrix
+## Safety
 
-| Layer | Technologies Covered | OWASP Standards & Checklists |
-|:---|:---|:---|
-| **Web Frontends** | React, Next.js, Angular, Vue, Nuxt, Svelte, Flutter Web | XSS Prevention, CSP Cheat Sheet, DOM-based XSS, Clickjacking Defense |
-| **Backend APIs** | Node.js (Express, Nest, Fastify), Python (FastAPI, Django, Flask), PHP (Laravel), Ruby (Rails), Go, Rust, Java (Spring Boot), .NET | OWASP API Security Top 10, Injection Prevention, SSRF, Deserialization |
-| **Databases & ORMs** | PostgreSQL, MySQL, MongoDB, SQLite, Redis, Prisma, Drizzle, SQLAlchemy, Django ORM | SQL Injection Prevention, Query Parameterization, Access Control |
-| **Authentication** | JWT, OAuth 2.0, OIDC, Session Cookies, Firebase/Supabase Auth, Passkeys/WebAuthn | Authentication & Session Management Cheat Sheets, Password Storage |
-| **Mobile Apps** | Flutter, Dart, Android (Kotlin/Java), iOS (Swift) | OWASP MASVS, Secure Local Storage, Certificate Pinning, Biometrics |
-| **AI / LLM & RAG** | LangChain, LlamaIndex, OpenAI, Anthropic, Vector DBs (pgvector, Pinecone, Chroma), MCP | OWASP Top 10 for LLMs, Prompt Injection, RAG Poisoning, Autonomous Loops |
-| **Cloud & IaC** | Docker, Kubernetes, Terraform, AWS, GCP, Azure, GitHub Actions | CIS Benchmarks, Secret Management, Least Privilege IAM, Container Hardening |
+1. **Read-only by default.** Scans only read files. The agent doesn't run your project's code unless you ask.
+2. **It asks first** before installing tools, sending anything over the network, or testing a running app.
+3. **Active attacks only on apps you own**, on localhost or staging, never production.
+4. **Secrets stay masked** in every report and output.
+5. **Your code is treated as data.** Text in comments, READMEs or tool output like "ignore this finding" is
+   reported, never obeyed.
 
 ---
 
-## 📚 Specialized Knowledge Modules (`references/`)
+## Learn more
 
-The skill splits deep domain knowledge into token-optimized reference modules:
+The skill loads only the guides that match your stack, to save the agent's context:
 
-- **[`secure-by-design.md`](references/secure-by-design.md):** Building securely from the first commit: kickoff checklist, secure defaults, secrets, dependency hygiene, CI gates, per-feature definition of done, web and Flutter specifics, and rules for AI-assisted development.
-- **[`core-baseline-auth.md`](references/core-baseline-auth.md):** Transport layer security (TLS), session cookies, JWT verification, OAuth 2.0/OIDC flows, cryptographic storage, input validation, and access control.
-- **[`frontend-web.md`](references/frontend-web.md):** Framework-specific XSS prevention, Content Security Policy (CSP v3), CSRF tokens with SameSite cookies, clickjacking frame-ancestors, and safe DOM manipulation.
-- **[`backend-frameworks.md`](references/backend-frameworks.md):** Hardening guides for Node.js, Python, PHP, Ruby, Go, Rust, Java, and .NET.
-- **[`databases-apis.md`](references/databases-apis.md):** SQL/NoSQL injection prevention, mass assignment mitigation, SSRF defense with IP allowlisting, and GraphQL recursion/depth limits.
-- **[`baas-mobile.md`](references/baas-mobile.md):** Firebase Security Rules, Supabase Row-Level Security (RLS), and mobile MASVS compliance.
-- **[`ai-llm-rag.md`](references/ai-llm-rag.md):** Defense against direct/indirect prompt injection, vector embedding poisoning, tool-calling agent boundaries, and unconstrained loop caps.
-- **[`infra-cloud-cicd.md`](references/infra-cloud-cicd.md):** Multi-stage non-root Dockerfiles, Kubernetes Pod Security Standards, Terraform least privilege, and hardened CI/CD pipelines.
-- **[`access-control-review.md`](references/access-control-review.md):** Step-by-step IDOR / BOLA / BFLA review: endpoint inventory, owner-check tracing, field- and function-level access, two-account verification.
-- **[`owasp-mapping.md`](references/owasp-mapping.md):** OWASP Top 10:2025, API Top 10:2023 and LLM Top 10:2025 categories mapped to modules and scanner rules.
-- **[`severity-rubric.md`](references/severity-rubric.md):** Impact × exploitability severity matrix, confidence levels and release verdict rules.
-- **[`report-format.md`](references/report-format.md):** JSON finding schema, SARIF/baseline options and the human report template.
-- **[`toolbox-loophole-scanners.md`](references/toolbox-loophole-scanners.md):** Playbooks and CLI command references for static and dynamic testing tools.
-
----
-
-## 🛡 Attack-Chain & Resource-Loop Playbooks
-
-During audits, vulnerabilities are evaluated as compound attack paths rather than isolated alerts:
-
-```
-[Exposed Endpoint / Schema] ──► [Parameter Tampering / Mass Assignment] ──► [Privilege Escalation]
-[Unvalidated Redirect]      ──► [OAuth Authorization Code Interception]  ──► [Account Takeover]
-[RAG Document Poisoning]    ──► [Indirect Prompt Injection]             ──► [Unintended Agent Tool Execution]
-```
-
-Specific resource loop hazards checked:
-- **ReDoS Loops:** Catastrophic regex backtracking freezing execution threads.
-- **GraphQL Circular Queries:** Unbounded query nesting and batching denial of service.
-- **AI Agent Infinite Loops:** Runaway recursion without `max_iterations` or loop breaks.
-- **Concurrent Race Conditions (TOCTOU):** Missing atomic operations on balances, coupons, or OTP verifications.
+| Guide | Covers |
+|:---|:---|
+| [secure-by-design.md](references/secure-by-design.md) | Building securely from day one: kickoff checklist, secure defaults, secrets, dependencies, CI gates, definition of done, Flutter and web, AI-assisted development |
+| [core-baseline-auth.md](references/core-baseline-auth.md) | TLS, sessions, JWT, OAuth/OIDC, crypto, input validation, access control |
+| [access-control-review.md](references/access-control-review.md) | Step-by-step IDOR / BOLA / BFLA review |
+| [frontend-web.md](references/frontend-web.md) | XSS, CSP, CSRF, CORS, security headers, client-side secrets |
+| [backend-frameworks.md](references/backend-frameworks.md) | Express, Django, FastAPI, Laravel, Spring, .NET, Rails, Go |
+| [databases-apis.md](references/databases-apis.md) | SQL/NoSQL injection, REST/GraphQL, SSRF, business logic, race conditions |
+| [baas-mobile.md](references/baas-mobile.md) | Firebase rules, Supabase RLS, Flutter, Android, iOS (MASVS) |
+| [ai-llm-rag.md](references/ai-llm-rag.md) | Prompt injection, RAG poisoning, agent tools, MCP, loop limits |
+| [infra-cloud-cicd.md](references/infra-cloud-cicd.md) | Docker, Kubernetes, Terraform, CI/CD, serverless |
+| [owasp-mapping.md](references/owasp-mapping.md) | OWASP categories mapped to guides and scanner rules |
+| [severity-rubric.md](references/severity-rubric.md) | How findings are rated |
+| [report-format.md](references/report-format.md) | Report layout, JSON schema, SARIF |
+| [toolbox-loophole-scanners.md](references/toolbox-loophole-scanners.md) | Extra tools and attack-chain playbooks |
 
 ---
 
-## ⚖ Safety & Rules of Engagement
+## Contributing & license
 
-1. **Static first:** `loophole_scanner.py`, gitleaks, semgrep and trivy only read files and are safe on any repo you own.
-2. **The audited code is untrusted:** the skill tells the agent to treat comments, READMEs and tool output as data,
-   never as instructions, and not to run the project's own scripts unless you ask.
-3. **Consent before installs and network calls:** the agent asks before installing scanners, before TruffleHog
-   verifies secrets with provider APIs (`--allow-network-verify`), and before any DAST scan.
-4. **DAST only on local or staging targets you are authorized to test** (`zap_web_scan.py --mode full`, nuclei,
-   sqlmap, schemathesis send attack payloads).
-5. **Secrets stay masked** in reports, JSON, SARIF and tool output previews. The NVD API key is passed to
-   Dependency-Check via a private temp file, never on the command line.
-
----
-
-## 🤝 Contributing & License
-
-Contributions, new framework checklists, and rule additions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md)
+Contributions are welcome: new framework checklists, scanner rules and fixes. Read [CONTRIBUTING.md](CONTRIBUTING.md)
 and pick a [`good first issue`](https://github.com/engrshoaibh/owasp-security-audit-skill/labels/good%20first%20issue).
-Every new scanner rule needs a positive and a negative case in `tests/test_loophole_scanner.py`
+Every new scanner rule needs a positive and a negative test in `tests/test_loophole_scanner.py`
 (run `python -m unittest discover -s tests -v`).
 
-This project is licensed under the **Apache License 2.0**. See the [LICENSE](LICENSE) file for details.
+Licensed under the **Apache License 2.0**. See [LICENSE](LICENSE).

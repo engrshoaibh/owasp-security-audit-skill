@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "tool": {
     "name": "owasp-security-audit-skill/loophole_scanner",
-    "version": "2.0.0"
+    "version": "2.1.0"
   },
   "target": "examples/vulnerable-flask-app",
   "summary": {

@@ -189,6 +189,23 @@ RULES: list[Rule] = [
         re.compile(r"(?:(?i:cookie|session)[^\n]*\b(?:httpOnly|secure)\s*[:=]\s*(?:false|False)\b|SESSION_COOKIE_(?:SECURE|HTTPONLY)\s*=\s*False|CSRF_COOKIE_SECURE\s*=\s*False)"),
         "Set Secure, HttpOnly and SameSite=Lax/Strict on session and auth cookies in production.",
     ),
+    # Insecure cookie flags in Django settings are already reported by COOKIE-01.
+    Rule(
+        "DJANGO-01", "Django production setting disables a host or HTTPS protection", "Medium", "medium", "CWE-16",
+        ("A02:2025",), "5B Django",
+        re.compile(r"^\s*(?:ALLOWED_HOSTS\s*=\s*[\[(]\s*['\"]\*['\"]|SECURE_SSL_REDIRECT\s*=\s*False\b)"),
+        "List the real host names in ALLOWED_HOSTS (load them from the environment) instead of '*', and set "
+        "SECURE_SSL_REDIRECT = True in production settings.",
+        path_globs=("settings*.py", "*/settings/*.py"),
+    ),
+    Rule(
+        "DJANGO-02", "Django view exempted from CSRF protection", "Medium", "low", "CWE-352",
+        ("A01:2025",), "5B Django",
+        re.compile(r"^\s*@(?:[\w.]+\.)?csrf_exempt\b"),
+        "Remove @csrf_exempt from views that use cookie or session auth; keep it only for endpoints authenticated "
+        "another way (signed webhooks, token auth) and say so in a comment.",
+        extensions=(".py",),
+    ),
     # --- Injection & RCE ---
     Rule(
         "INJ-01", "SQL built with string interpolation / raw unsafe query", "High", "medium", "CWE-89",

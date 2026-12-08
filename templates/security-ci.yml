@@ -43,7 +43,7 @@ jobs:
       # Bump the tag when a new release of the skill comes out, to get its new rules.
       - name: Fetch the scanner (standard library only, nothing to pip install)
         run: |
-          git clone --depth 1 --branch v0.2.0 \
+          git clone --depth 1 --branch v0.3.0 \
             https://github.com/engrshoaibh/owasp-security-audit-skill.git "$RUNNER_TEMP/owasp-skill"
       - name: Scan and fail on High or Critical
         run: |

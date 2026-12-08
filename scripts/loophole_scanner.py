@@ -41,7 +41,7 @@ from pathlib import Path
 from typing import Callable, Iterable
 
 SCANNER_NAME = "owasp-security-audit-skill/loophole_scanner"
-SCANNER_VERSION = "2.0.0"
+SCANNER_VERSION = "2.1.0"
 REPORT_SCHEMA_VERSION = "1.0"
 DEFAULT_BASELINE = ".security-skill-baseline.json"
 

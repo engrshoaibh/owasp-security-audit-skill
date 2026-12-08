@@ -2,7 +2,7 @@
 
 All notable changes to this project are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-08
 
 ### Added
 - **Secure build mode**: security from the first commit, not only after the fact. New
@@ -21,6 +21,11 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   `MOB-03` allowBackup, `MOB-04` tokens in SharedPreferences, `MOB-05` `.env` bundled in Flutter assets,
   `MOB-06` iOS ATS disabled, `WEB-01` tokens in localStorage, `WEB-02` secrets in `NEXT_PUBLIC_*` / `VITE_*` vars.
   The scanner now also reads `.plist`, `.vue` and `.svelte` files.
+
+### Changed
+- README rewritten as a step-by-step guide: what you can use the skill for, a 3-step quick start, one-command
+  install per AI tool (Antigravity skill folders and Windsurf rule frontmatter corrected) and six short guides.
+- `SKILL.md` description now also triggers on starting or scaffolding a project securely.
 
 ## [0.1.0] - 2026-11-26
 
@@ -60,4 +65,5 @@ OWASP ZAP engine for DAST.
 - Apache-2.0 license (now detected by GitHub), CONTRIBUTING guide, security policy, OpenSSF Scorecard,
   SHA-pinned actions and a dependency-free CI with a self-scan gate.
 
+[0.2.0]: https://github.com/engrshoaibh/owasp-security-audit-skill/releases/tag/v0.2.0
 [0.1.0]: https://github.com/engrshoaibh/owasp-security-audit-skill/releases/tag/v0.1.0

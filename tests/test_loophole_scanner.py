@@ -54,6 +54,8 @@ CASES = [
     ("CORS-01", "main.py", 'app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True)',
      'app.add_middleware(CORSMiddleware, allow_origins=["https://a.com"], allow_credentials=True)'),
     ("DBG-01", "settings.py", "DEBUG = True", "DEBUG = os.getenv('DEBUG') == '1'"),
+    ("DJANGO-01", "settings.py", "ALLOWED_HOSTS = ['*']", "ALLOWED_HOSTS = os.environ['ALLOWED_HOSTS'].split(',')"),
+    ("DJANGO-02", "views.py", "@csrf_exempt", "@csrf_protect"),
     ("COOKIE-01", "app.js", "app.use(session({ cookie: { secure: false } }))",
      "nodemailer.createTransport({ host, port: 587, secure: false })"),
     ("INJ-01", "repo.py", 'cur.execute(f"SELECT * FROM u WHERE id={uid}")', 'cur.execute("SELECT * FROM u WHERE id=%s", (uid,))'),
@@ -105,6 +107,38 @@ class RuleCases(unittest.TestCase):
         # SEC-02 (PEM header) and LOOP-01 (ReDoS) are exercised in dedicated tests below.
         missing = {r.rule_id for r in ls.RULES} - covered - {"SEC-02", "LOOP-01", "BAAS-02"}
         self.assertFalse(missing, f"rules without test cases: {sorted(missing)}")
+
+    def test_django_settings_rule(self):
+        flagged = [
+            ("settings.py", 'ALLOWED_HOSTS = ["*"]'),
+            ("settings.py", "ALLOWED_HOSTS = ('*', 'example.com')"),
+            ("settings_prod.py", "SECURE_SSL_REDIRECT = False"),
+            ("mysite/settings/production.py", "ALLOWED_HOSTS = ['*']"),
+        ]
+        for fname, line in flagged:
+            with self.subTest(fname=fname, line=line):
+                self.assertIn("DJANGO-01", rule_ids({fname: line + "\n"}))
+        clean = [
+            ("settings.py", "ALLOWED_HOSTS = ['example.com', 'www.example.com']"),
+            ("settings.py", "SECURE_SSL_REDIRECT = True"),
+            ("settings.py", "# ALLOWED_HOSTS = ['*']  # local only"),
+            ("config.py", "ALLOWED_HOSTS = ['*']"),  # not a Django settings module
+            ("views.py", "SECURE_SSL_REDIRECT = False"),
+        ]
+        for fname, line in clean:
+            with self.subTest(fname=fname, line=line):
+                self.assertNotIn("DJANGO-01", rule_ids({fname: line + "\n"}))
+
+    def test_django_settings_rule_does_not_duplicate_cookie_findings(self):
+        ids = rule_ids({"settings.py": "SESSION_COOKIE_SECURE = False\nCSRF_COOKIE_SECURE = False\n"})
+        self.assertIn("COOKIE-01", ids)
+        self.assertNotIn("DJANGO-01", ids)
+
+    def test_csrf_exempt_rule(self):
+        self.assertIn("DJANGO-02", rule_ids({"api/views.py": "@csrf.csrf_exempt\ndef hook(request): ...\n"}))
+        self.assertNotIn("DJANGO-02", rule_ids({"views.py": "from django.views.decorators.csrf import csrf_exempt\n"}))
+        finding = next(f for f in scan({"views.py": "@csrf_exempt\n"}) if f.rule_id == "DJANGO-02")
+        self.assertEqual(finding.confidence, "low")
 
     def test_private_key_header(self):
         header = "-----BEGIN " + "RSA PRIVATE KEY-----"

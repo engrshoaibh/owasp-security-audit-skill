@@ -2,6 +2,26 @@
 
 All notable changes to this project are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Secure build mode**: security from the first commit, not only after the fact. New
+  `references/secure-by-design.md` (kickoff checklist, secure defaults at scaffold time, secrets handling,
+  dependency hygiene incl. AI-hallucinated package names, CI gates, per-feature definition of done, web and Flutter /
+  MASVS specifics, rules for AI-assisted development and prompt-injection awareness).
+- `scripts/secure_start.py`: read-only baseline check of a project's guard rails (gitignore, lockfiles, pre-commit
+  secret scan, CI security gate, Dependabot, SECURITY.md, threat model, agent security rules, Flutter release and
+  web header settings); `--write` adds the missing templates without overwriting anything.
+- Security rules for each AI coding tool in its native format (`--agents`): Claude Code `.claude/rules/`,
+  `AGENTS.md`, Gemini CLI `GEMINI.md`, Antigravity `.agents/rules/`, Cursor `.cursor/rules/*.mdc`,
+  Windsurf / Devin `.windsurf/rules/`, Copilot `.github/instructions/`, with Flutter and web sections by stack.
+- `templates/`: agent security rules (`agent-rules/`), one-page threat model, security CI workflow,
+  Dependabot config and gitleaks pre-commit config.
+- Scanner rules for Flutter / mobile and web clients: `MOB-01` cleartext traffic, `MOB-02` debuggable,
+  `MOB-03` allowBackup, `MOB-04` tokens in SharedPreferences, `MOB-05` `.env` bundled in Flutter assets,
+  `MOB-06` iOS ATS disabled, `WEB-01` tokens in localStorage, `WEB-02` secrets in `NEXT_PUBLIC_*` / `VITE_*` vars.
+  The scanner now also reads `.plist`, `.vue` and `.svelte` files.
+
 ## [0.1.0] - 2026-11-26
 
 First tagged release. An OWASP-based security audit skill for AI coding agents (Claude Code, Codex, Gemini CLI,

@@ -1,0 +1,20 @@
+# Save as .github/dependabot.yml. Keep only the ecosystems your repo uses.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm          # web apps
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+  - package-ecosystem: pub          # Flutter / Dart apps
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: gradle       # Flutter Android host project
+    directory: /android
+    schedule:
+      interval: monthly

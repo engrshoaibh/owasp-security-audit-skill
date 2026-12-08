@@ -9,12 +9,12 @@ Use these ids in the `owasp` field of every finding. Pick the most specific cate
 | Id | Category | Where checked in this skill | Scanner rules |
 |:---|:---|:---|:---|
 | A01:2025 | Broken Access Control (includes SSRF) | core-baseline-auth Module 3, databases-apis Modules 7 & 14, baas-mobile 8–9 | MASS-01, PATH-01, REDIR-01, SSRF-01, BAAS-01/02 |
-| A02:2025 | Security Misconfiguration | frontend-web 4.2–4.4, backend-frameworks, infra-cloud-cicd | CORS-01, DBG-01, COOKIE-01, XXE-01, DOCKER-02, GIT-01..04 |
+| A02:2025 | Security Misconfiguration | frontend-web 4.2–4.4, backend-frameworks, infra-cloud-cicd | CORS-01, DBG-01, COOKIE-01, XXE-01, DOCKER-02, GIT-01..04, MOB-02/03/05, WEB-02 |
 | A03:2025 | Software Supply Chain Failures | core-baseline-auth 1.6, infra-cloud-cicd 12C, Step 4 (SCA) | GHA-01/02/03, DOCKER-01, LLM-01 |
-| A04:2025 | Cryptographic Failures | core-baseline-auth 1.1, Module 15 | SEC-02, TLS-01, CRYPTO-01/02/03 |
+| A04:2025 | Cryptographic Failures | core-baseline-auth 1.1, Module 15 | SEC-02, TLS-01, CRYPTO-01/02/03, MOB-01/04/06 |
 | A05:2025 | Injection (SQL, NoSQL, OS, template, XSS) | core-baseline-auth 1.2, frontend-web 4.1, databases-apis Module 6 | INJ-01/02/03, SSTI-01, XSS-01, NOSQL-01 |
-| A06:2025 | Insecure Design | databases-apis Module 17 (business logic, races), threat modelling | LOOP-01 |
-| A07:2025 | Authentication Failures | core-baseline-auth Module 2 | SEC-01/03/04/05, JWT-01 |
+| A06:2025 | Insecure Design | databases-apis Module 17 (business logic, races), secure-by-design 0.1–0.2 (threat model, secure defaults) | LOOP-01 |
+| A07:2025 | Authentication Failures | core-baseline-auth Module 2 | SEC-01/03/04/05, JWT-01, WEB-01 |
 | A08:2025 | Software or Data Integrity Failures | core-baseline-auth (deserialization), infra-cloud-cicd 12C | DESER-01, LLM-02 |
 | A09:2025 | Security Logging and Alerting Failures | core-baseline-auth 1.4 | manual review |
 | A10:2025 | Mishandling of Exceptional Conditions | core-baseline-auth 1.3 & 1.7 (fail-open error paths, unhandled exceptions, resource cleanup) | LOOP-03 |

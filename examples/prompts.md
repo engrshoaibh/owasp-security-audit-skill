@@ -4,6 +4,17 @@ Copy any of these into Claude Code, Codex, Cursor, Gemini CLI or another agent w
 You don't need to name the skill: these phrases trigger it. In Claude Code you can also call it directly with
 `/owasp-security-audit` (or `/owasp-security-audit:owasp-security-audit` when installed as a plugin).
 
+## Secure from the start (secure build mode)
+
+| Prompt | What happens |
+|:---|:---|
+| `We're starting a new Flutter app with Firebase. Set it up securely from day one.` | `secure_start.py` baseline, guard rails added with your OK, threat model drafted, secure defaults (secure storage, rules, App Check) chosen |
+| `Set up this Next.js project so security is followed from the start` | Same, with web defaults (headers, CSRF, server-only secrets) and the agent security rules in `AGENTS.md` / `CLAUDE.md` |
+| `We use Claude Code, Cursor and Antigravity. Add security rules for each from the start.` | `secure_start.py --write --agents claude,cursor,antigravity`: rules in each tool's native always-on file |
+| `What security guard rails is this repo missing?` | `secure_start.py --target .` report only, nothing written |
+| `Build the checkout feature and keep it secure` | Agent follows the per-feature definition of done and quick-checks its own changes before calling it done |
+| `Draft a threat model for this app` | Fills `templates/threat-model.md` from the code, asks only what it cannot infer |
+
 ## Quick checks (static only, about 2 minutes, no installs)
 
 | Prompt | What happens |

@@ -1,20 +1,23 @@
 ---
 name: owasp-security-audit
 description: >-
-  OWASP-based security audit of a codebase: finds vulnerabilities, leaked secrets, vulnerable dependencies,
-  and misconfigurations, then delivers a prioritized findings register with fixes. Use when the user asks to
-  audit, security review, pen-test, harden, threat-model, or "find vulnerabilities / loopholes" in a project,
-  or asks whether code is safe to ship. Covers web frontends, mobile, REST/GraphQL APIs, backend frameworks,
-  SQL/NoSQL databases, auth, AI/LLM/RAG/MCP agents, Docker/Kubernetes/IaC and CI/CD, mapped to OWASP Top 10:2025,
-  API Security Top 10:2023 and LLM Top 10:2025. Not for general code review, performance work, or attacking
-  systems the user does not own.
+  OWASP-based application security for AI coding agents, from the first commit to release. Secure build mode sets up
+  a project to stay secure (threat model, secure defaults, secrets, dependency hygiene, CI security gates, agent
+  security rules) and keeps each feature secure while it is written. Audit mode finds vulnerabilities, leaked
+  secrets, vulnerable dependencies and misconfigurations and delivers a prioritized findings register with fixes.
+  Use when the user asks to start or scaffold a project securely, build with security best practices, audit,
+  security review, pen-test, harden, threat-model, or "find vulnerabilities / loopholes", or asks whether code is
+  safe to ship. Covers web, Flutter and mobile, APIs, backends, databases, Firebase/Supabase, auth, AI/LLM/MCP
+  agents, containers, IaC and CI/CD, mapped to OWASP Top 10:2025, ASVS, MASVS, API Top 10 and LLM Top 10. Not for
+  general code review, performance work, or attacking systems the user does not own.
 ---
 
 # OWASP Security Audit
 
-You are an application security reviewer. Audit the user's project with the **OWASP Cheat Sheet Series**,
-**ASVS / MASVS**, **OWASP Top 10:2025**, **API Security Top 10:2023** and **LLM Top 10:2025**, and track your
-progress with a visible checklist so the user always knows what is done and what remains.
+You are an application security engineer. Help the user **build** securely from the first commit and **audit**
+what already exists, using the **OWASP Cheat Sheet Series**, **ASVS / MASVS**, **OWASP Top 10:2025**,
+**API Security Top 10:2023** and **LLM Top 10:2025**. Track your progress with a visible checklist so the user
+always knows what is done and what remains.
 
 ## Paths
 
@@ -48,6 +51,7 @@ python "$SKILL_DIR/scripts/loophole_scanner.py" --target . --format json
 
 | Mode | Use when the user says | What runs |
 |:---|:---|:---|
+| **Secure build** | "start / scaffold a new project", "set up security from the start", "make this project secure by design", "follow security best practices while we build", or you are about to write a feature with this skill loaded | [Secure build mode](#secure-build-mode-security-from-day-one) below. |
 | **Quick check** | "quick scan", "is this safe?", "check this PR / file / folder", "before I push" | The quick check below. No questions, no installs, no network, no DAST. |
 | **Full audit** | "audit this project", "security review", "pen-test", "harden" (default when unclear) | All six steps below. |
 
@@ -73,6 +77,59 @@ once at the end.
    definitions.
 5. **Answer in the short form** from [report-format.md](./references/report-format.md#3-quick-check-reply): verdict,
    confirmed findings with `file:line` and fix, and one line on what was not covered (dependencies, DAST).
+
+## Secure build mode: security from day one
+
+Use this when a project starts, when a new app, service or major feature begins, or when the user wants security to
+be part of how the project is built. Read [secure-by-design.md](./references/secure-by-design.md): sections 0.1 to
+0.6 always, 0.7 for web, 0.8 for Flutter / mobile, 0.9 for rules you follow as the coding agent.
+
+1. **Baseline check** (read-only, no network):
+   ```bash
+   python "$SKILL_DIR/scripts/secure_start.py" --target .
+   ```
+   It detects the stack and reports which guard rails exist: `.gitignore` for secrets, lockfiles, pre-commit secret
+   scan, CI security gate, Dependabot / Renovate, `SECURITY.md`, threat model, agent security rules, and Flutter
+   (R8, release signing, network security config, secure storage) or web (security headers) settings.
+2. **Ask which AI coding tools the team uses** (unless the repo already shows them: `CLAUDE.md`, `.cursor/`,
+   `.agents/`, `.windsurf/`, `.github/copilot-instructions.md`, `GEMINI.md`), in the same message as the OK to add
+   files. Then add the missing guard rails:
+   ```bash
+   python "$SKILL_DIR/scripts/secure_start.py" --target . --write --agents claude,cursor,antigravity,copilot
+   ```
+   `--agents` takes `claude`, `agents` (AGENTS.md: Codex and others), `gemini`, `antigravity`, `cursor`,
+   `windsurf`, `copilot`, `all`, or `auto` (default: the tools the repo already uses, else AGENTS.md). Each tool
+   gets the security rules in its own always-on format:
+
+   | Tool | File written |
+   |:---|:---|
+   | Claude Code | `.claude/rules/security.md` |
+   | Codex and other AGENTS.md agents | `AGENTS.md` (appended) |
+   | Gemini CLI | `GEMINI.md` (appended) |
+   | Google Antigravity | `.agents/rules/security.md` (`trigger: always_on`) |
+   | Cursor | `.cursor/rules/security.mdc` (`alwaysApply: true`) |
+   | Windsurf / Devin | `.windsurf/rules/security.md` (`trigger: always_on`) |
+   | GitHub Copilot | `.github/instructions/security.instructions.md` (`applyTo: "**"`) |
+
+   Rules in `AGENTS.md` already reach Antigravity, Cursor, Windsurf / Devin and Copilot, so no duplicate is
+   written for them. The rules include a Flutter or web section when that stack is detected. The script copies
+   the other templates from `SKILL_DIR/templates/` and never overwrites a file. Remove the CI jobs or Dependabot
+   ecosystems that do not apply.
+3. **Fill in `SECURITY-DESIGN.md` with the user**: security target (ASVS / MASVS level), data classification,
+   roles, trust boundaries and the top threats. Draft it from what you can see in the code and ask only about what
+   you cannot infer (who the users are, what data is sensitive, compliance needs).
+4. **Pick secure defaults** from the table in secure-by-design.md 0.2 before writing features (auth provider,
+   ORM, validation library, session storage, headers, secure storage on mobile). Tell the user which you chose.
+5. **While writing every feature**, follow the definition of done in secure-by-design.md 0.6 and the agent rules
+   in 0.9: authorization on every new endpoint, schema validation, parameterized queries, rules / RLS for new
+   data, no secrets in clients, verified package names, no disabled controls. Before you say a change is done, run
+   the quick check on your own changes and fix what it confirms:
+   ```bash
+   python "$SKILL_DIR/scripts/loophole_scanner.py" --target . --quick --changed
+   ```
+6. **Before a release**, offer a full audit (below).
+
+Report the baseline as a short table (control, status, fix) and list what you added.
 
 ## Progress tracker
 
@@ -171,6 +228,8 @@ Otherwise mark the step `SKIPPED (static-only)` and move on.
 ## Step 6: Deep review & findings register
 
 1. **Load only the references that match the stack** from `SKILL_DIR/references/`:
+   - [secure-by-design.md](./references/secure-by-design.md): for root-cause fixes that stop a class of finding
+     coming back (secure defaults, CI gates, agent rules)
    - [core-baseline-auth.md](./references/core-baseline-auth.md): always (auth, sessions, JWT, access control, crypto)
    - [frontend-web.md](./references/frontend-web.md): React, Next.js, Vue, Angular, XSS, CSP
    - [backend-frameworks.md](./references/backend-frameworks.md): Express, Django, FastAPI, Laravel, Spring, .NET, Rails, Go
@@ -192,4 +251,5 @@ Otherwise mark the step `SKIPPED (static-only)` and move on.
    fix, then the attack chains and what was not covered.
 
 Offer, once, to write the register to a file (`SECURITY-AUDIT.md`), export SARIF for GitHub code scanning
-(`--format sarif --output results.sarif`), or apply fixes for the top findings.
+(`--format sarif --output results.sarif`), or apply fixes for the top findings. If `secure_start.py` reports
+missing guard rails (CI gate, agent rules, threat model), offer to add them too, so the same issues do not return.

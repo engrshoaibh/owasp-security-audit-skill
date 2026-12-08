@@ -6,5 +6,5 @@
   "homepage": "https://github.com/engrshoaibh/owasp-security-audit-skill",
   "repository": "https://github.com/engrshoaibh/owasp-security-audit-skill",
   "license": "Apache-2.0",
-  "keywords": ["security", "owasp", "audit", "sast", "sca", "dast", "llm-security", "secure-by-design", "flutter", "masvs"]
+  "keywords": ["security", "owasp", "audit", "sast", "sca", "dast", "llm-security", "secure-by-design", "flutter", "masvs", "supply-chain", "malware"]
 }

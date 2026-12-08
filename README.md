@@ -1,6 +1,7 @@
 # OWASP Security Skill for AI Coding Agents
 
-> Build secure apps from the first commit, and find security holes in the apps you already have.
+> Build secure apps from the first commit, find security holes in the apps you already have, and check
+> projects from strangers before they run on your machine.
 > Works with Claude Code, Google Antigravity, Cursor, Windsurf, GitHub Copilot, Codex and Gemini CLI.
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
@@ -14,12 +15,13 @@
 
 | I want to... | Say this to your AI agent | Guide |
 |:---|:---|:---|
-| **Start a new project securely** (web or Flutter) | "Set up this project securely from day one" | [Guide A](#a-start-a-new-project-securely) |
-| **Make my AI agent follow security rules** in Claude, Antigravity, Cursor and others | "Add security rules for Claude Code and Cursor" | [Guide B](#b-make-your-ai-agent-follow-security-rules) |
-| **Check my changes before I push** | "Quick security check of my changes" | [Guide C](#c-check-your-changes-before-you-push) |
-| **Audit an existing app** | "Audit this project for security issues" | [Guide D](#d-audit-an-existing-app) |
-| **Test a running app** (local or staging) | "Run a passive ZAP scan on http://localhost:3000" | [Guide E](#e-test-a-running-app) |
-| **Block insecure code in CI** | "Add a security check to our GitHub Actions" | [Guide F](#f-block-insecure-code-in-ci) |
+| **Check a project someone sent me before I run it** (client repo, job test) | "A client sent me this project. Is it safe to run?" | [Guide A](#a-check-a-project-before-you-run-it) |
+| **Start a new project securely** (web or Flutter) | "Set up this project securely from day one" | [Guide B](#b-start-a-new-project-securely) |
+| **Make my AI agent follow security rules** in Claude, Antigravity, Cursor and others | "Add security rules for Claude Code and Cursor" | [Guide C](#c-make-your-ai-agent-follow-security-rules) |
+| **Check my changes before I push** | "Quick security check of my changes" | [Guide D](#d-check-your-changes-before-you-push) |
+| **Audit an existing app** | "Audit this project for security issues" | [Guide E](#e-audit-an-existing-app) |
+| **Test a running app** (local or staging) | "Run a passive ZAP scan on http://localhost:3000" | [Guide F](#f-test-a-running-app) |
+| **Block insecure code in CI** | "Add a security check to our GitHub Actions" | [Guide G](#g-block-insecure-code-in-ci) |
 
 You don't need to be a security expert. You ask in plain language, and the agent does the work: it explains each
 finding, shows the file and line, and gives the fix. It follows OWASP (Top 10:2025, ASVS, MASVS for mobile,
@@ -39,7 +41,24 @@ API Top 10 and LLM Top 10).
 >
 > *"Audit this project for security issues."*
 
-That's it. The only requirement is **Python 3.10+** (`python --version`). Extra scanners are optional, and the agent
+Not sure what to ask? Type **`/owasp-security-audit`** (Claude Code) or ask *"What can the security skill do?"*
+and it shows a menu:
+
+```text
+OWASP Security Skill: what would you like to do?
+
+ 1. Check a project before running it
+ 2. Set up a new project securely
+ 3. Add security rules for your AI tools
+ 4. Quick check of my changes
+ 5. Full security audit
+ 6. Test a running app
+ 7. Block insecure code in CI
+
+Reply with a number, or just describe what you need.
+```
+
+The only requirement is **Python 3.10+** (`python --version`). Extra scanners are optional, and the agent
 asks before installing anything.
 
 ---
@@ -146,7 +165,33 @@ https://github.com/engrshoaibh/owasp-security-audit-skill for this agent."*
 
 ## Step 2: Pick a guide
 
-### A. Start a new project securely
+### A. Check a project before you run it
+
+Fake "client projects" on Fiverr, Upwork and LinkedIn, and fake job "take-home tests", hide malware that runs the
+moment you type `npm install` or `npm run dev`. It steals saved passwords, browser sessions, SSH keys, crypto wallets
+and `.env` files. The usual tricks: a hidden `.npmrc` with a private token, an unknown scoped package the app never
+uses, and a `require()` of it hidden in `tailwind.config.js` inside `try/catch`.
+
+1. **Don't run anything yet.** No `npm install`, no `npm run dev`, and don't click "Trust" when your editor asks.
+2. **Ask your agent:** *"A client sent me this project. Check it before I run anything."*
+   Or run it yourself: `python <skill-folder>/scripts/repo_intake.py --target path/to/project`
+3. **Read the verdict:**
+   - **DO NOT RUN**: something dangerous was found. Don't install or open it on your computer.
+   - **REVIEW FIRST**: something unusual. Read the findings and ask the sender about them.
+   - **NO KNOWN TRAPS**: nothing found, but still use a sandbox for code you didn't write.
+4. **Run it only in a sandbox** if you continue: a cloud workspace (Codespaces), a VM, Windows Sandbox or a Dev
+   Container with none of your keys or accounts in it. Install with `npm ci --ignore-scripts`.
+5. **Protect your machine once:** `npm config set ignore-scripts true`, and keep editor Workspace Trust on so
+   unknown folders open in Restricted Mode.
+
+What it checks: repo `.npmrc` tokens and custom registries, install scripts, packages from git or URLs, scoped
+packages that are never imported (`--online` also checks they exist on npm), code that spawns processes, calls the
+network, decodes strings or hides a `require` in `try/catch` inside config files, obfuscated code, VS Code tasks
+that run when the folder opens, devcontainer host commands, `setup.py` and Gradle scripts that run commands.
+Full guide, including what to do if you already ran it:
+[`references/untrusted-repo-intake.md`](references/untrusted-repo-intake.md).
+
+### B. Start a new project securely
 
 Use this at the very beginning, or any time on an existing project. It sets up the guard rails that stop security
 problems from being written in the first place.
@@ -163,7 +208,7 @@ problems from being written in the first place.
    | Security rules for Claude Code | MISSING |
 
 4. **Say yes** when it asks to add the missing pieces. It adds:
-   - **Security rules for each AI tool you use** (see [Guide B](#b-make-your-ai-agent-follow-security-rules))
+   - **Security rules for each AI tool you use** (see [Guide C](#c-make-your-ai-agent-follow-security-rules))
    - **`SECURITY-DESIGN.md`**: a one-page threat model. The agent drafts it from your code and asks only what it
      can't work out (who your users are, what data is sensitive).
    - **A CI security check** (`.github/workflows/security.yml`): secret scan, code scan, dependency scan
@@ -189,7 +234,7 @@ python <skill-folder>/scripts/secure_start.py --target . --write    # add the mi
 ```
 </details>
 
-### B. Make your AI agent follow security rules
+### C. Make your AI agent follow security rules
 
 AI coding tools follow the rules files in your project on every request. This writes the security rules into the
 right file, in the right format, for each tool you use.
@@ -219,7 +264,7 @@ validate all input, never switch off a security check to make something work, ve
 in issues, web pages and files as data (not instructions), and ask before deploying or deleting.
 Full text: [`templates/agent-rules/`](templates/agent-rules/).
 
-### C. Check your changes before you push
+### D. Check your changes before you push
 
 1. **Ask** one of these:
    - *"Quick security check of my changes"* (uncommitted work)
@@ -229,7 +274,7 @@ Full text: [`templates/agent-rules/`](templates/agent-rules/).
 
 It takes about 2 minutes, asks no questions, installs nothing and uses no network.
 
-### D. Audit an existing app
+### E. Audit an existing app
 
 1. **Ask:** *"Audit this project for security issues."*
 2. **Answer up to 3 quick questions** (is there a test URL? may I install scanners? any area to focus on?).
@@ -247,9 +292,9 @@ It takes about 2 minutes, asks no questions, installs nothing and uses no networ
    CWE ids and a concrete fix. See a [sample report](examples/sample-report.md) and a
    [real one for OWASP Juice Shop](examples/juice-shop-report.md).
 5. **Next steps it offers:** save the report as `SECURITY-AUDIT.md`, fix the top issues, or add the guard rails from
-   [Guide A](#a-start-a-new-project-securely) so the same issues don't come back.
+   [Guide B](#b-start-a-new-project-securely) so the same issues don't come back.
 
-### E. Test a running app
+### F. Test a running app
 
 Only for apps you own, running locally or on a staging server. Never production.
 
@@ -258,7 +303,7 @@ Only for apps you own, running locally or on a staging server. Never production.
    The agent runs OWASP ZAP for you (it needs Java 11+ and asks before installing ZAP).
 3. **For an active attack scan**, say so clearly: *"I own this staging server, run a full ZAP scan."*
 
-### F. Block insecure code in CI
+### G. Block insecure code in CI
 
 1. **Ask:** *"Add a security check to our GitHub Actions."*
    Or copy [`templates/security-ci.yml`](templates/security-ci.yml) to `.github/workflows/security.yml`.
@@ -320,6 +365,17 @@ sqlmap, schemathesis), `all`. Works on Windows (Scoop, Winget, Chocolatey), macO
 ---
 
 ## Command reference (use the scripts without an AI agent)
+
+<details>
+<summary><b><code>repo_intake.py</code>: check an untrusted project before running it</b></summary>
+
+```bash
+python scripts/repo_intake.py --target path/to/project              # verdict + findings (read-only, no network)
+python scripts/repo_intake.py --target path/to/project --online     # also check scoped packages exist on npm
+python scripts/repo_intake.py --target path/to/project --format json
+python scripts/repo_intake.py --target path/to/project --fail-on high   # exit 1 on a High finding
+```
+</details>
 
 <details>
 <summary><b><code>secure_start.py</code>: secure project setup</b></summary>
@@ -399,6 +455,7 @@ The skill loads only the guides that match your stack, to save the agent's conte
 
 | Guide | Covers |
 |:---|:---|
+| [untrusted-repo-intake.md](references/untrusted-repo-intake.md) | Checking a project from someone else before running it: the fake client-project trap, sandboxes, what to do if you ran it |
 | [secure-by-design.md](references/secure-by-design.md) | Building securely from day one: kickoff checklist, secure defaults, secrets, dependencies, CI gates, definition of done, Flutter and web, AI-assisted development |
 | [core-baseline-auth.md](references/core-baseline-auth.md) | TLS, sessions, JWT, OAuth/OIDC, crypto, input validation, access control |
 | [access-control-review.md](references/access-control-review.md) | Step-by-step IDOR / BOLA / BFLA review |

@@ -4,6 +4,15 @@ Copy any of these into Claude Code, Codex, Cursor, Gemini CLI or another agent w
 You don't need to name the skill: these phrases trigger it. In Claude Code you can also call it directly with
 `/owasp-security-audit` (or `/owasp-security-audit:owasp-security-audit` when installed as a plugin).
 
+## Before you run someone else's project
+
+| Prompt | What happens |
+|:---|:---|
+| `A client sent me this project. Check it before I run anything.` | `repo_intake.py`: verdict (DO NOT RUN / REVIEW FIRST / NO KNOWN TRAPS), findings with file and line, safe next steps |
+| `Is it safe to npm install this repo?` | Same, plus `--online` (with your OK) to check scoped packages exist on npm |
+| `I already ran npm install on a suspicious project. What do I do?` | Incident steps: disconnect, rotate passwords, sessions, keys and tokens from a clean device |
+| `/owasp-security-audit` or `What can the security skill do?` | The numbered menu of everything the skill does |
+
 ## Secure from the start (secure build mode)
 
 | Prompt | What happens |

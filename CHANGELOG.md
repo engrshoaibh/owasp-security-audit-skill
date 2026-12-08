@@ -2,6 +2,20 @@
 
 All notable changes to this project are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Untrusted repo intake** (`scripts/repo_intake.py`, `references/untrusted-repo-intake.md`): checks a project from
+  a client, job test or stranger before anything runs, for the fake client-project malware trap and its variants:
+  repo `.npmrc` tokens and registries, dangerous npm settings, `.pnpmfile.cjs`, install scripts, git/URL
+  dependencies, scoped packages never imported (`--online` checks they exist on npm), process / eval / network /
+  decoding / `require` in `try/catch` inside config files, obfuscated code, VS Code `folderOpen` tasks, devcontainer
+  `initializeCommand`, `.envrc`, Husky hooks, `setup.py` and Gradle commands. Verdict first, then findings and safe
+  next steps (sandbox, Restricted Mode, `npm ci --ignore-scripts`), plus what to do if you already ran it.
+- **Menu**: invoking the skill with no task (`/owasp-security-audit`, "what can you do?", after install) shows seven
+  numbered options instead of starting a scan.
+- Agent rules for every AI tool now say: never install / run / build an unvetted project outside a sandbox.
+
 ## [0.2.0] - 2026-12-08
 
 ### Added

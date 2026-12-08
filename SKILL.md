@@ -1,15 +1,15 @@
 ---
 name: owasp-security-audit
 description: >-
-  OWASP-based application security for AI coding agents, from the first commit to release. Secure build mode sets up
-  a project to stay secure (threat model, secure defaults, secrets, dependency hygiene, CI security gates, agent
-  security rules) and keeps each feature secure while it is written. Audit mode finds vulnerabilities, leaked
-  secrets, vulnerable dependencies and misconfigurations and delivers a prioritized findings register with fixes.
-  Use when the user asks to start or scaffold a project securely, build with security best practices, audit,
-  security review, pen-test, harden, threat-model, or "find vulnerabilities / loopholes", or asks whether code is
-  safe to ship. Covers web, Flutter and mobile, APIs, backends, databases, Firebase/Supabase, auth, AI/LLM/MCP
-  agents, containers, IaC and CI/CD, mapped to OWASP Top 10:2025, ASVS, MASVS, API Top 10 and LLM Top 10. Not for
-  general code review, performance work, or attacking systems the user does not own.
+  OWASP application security for AI coding agents, from first commit to release. Checks an untrusted project
+  (client repo, take-home test, cloned repo) for install-time malware before anything runs; sets up new projects
+  to stay secure (threat model, secure defaults, CI gates, per-tool agent rules); audits existing code for
+  vulnerabilities, leaked secrets, vulnerable dependencies and misconfigurations with a prioritized findings
+  register. Use when the user asks what this skill can do, to check a repo before running it, start a project
+  securely, build with security best practices, audit, security review, pen-test, harden, threat-model or find
+  vulnerabilities, or whether code is safe to ship or run. Covers web, Flutter and mobile, APIs, databases,
+  Firebase/Supabase, auth, AI/LLM/MCP agents, containers, IaC and CI/CD, mapped to OWASP Top 10:2025, ASVS, MASVS,
+  API and LLM Top 10. Not for general code review or attacking systems the user does not own.
 ---
 
 # OWASP Security Audit
@@ -47,13 +47,40 @@ python "$SKILL_DIR/scripts/loophole_scanner.py" --target . --format json
 7. **Heuristic hits are leads, not verdicts.** Read the code around every scanner hit before reporting it. Drop
    false positives, and say why when you downgrade one.
 
-## Choosing a depth
+## Menu: when the user has not named a task
+
+Show this menu when the skill is invoked with no specific task (for example `/owasp-security-audit` on its own,
+"what can you do?", "help", "how do I use this?", or right after the skill was installed), then wait for a choice.
+Do not start scanning. Reply with the menu below, in the user's language, adapted to the stack you can see from
+the manifests in the current folder (one line, for example "This looks like a Flutter + Firebase app."):
+
+```text
+OWASP Security Skill: what would you like to do?
+
+ 1. Check a project before running it    Someone sent you a repo (client, job test, tutorial)? I look for hidden
+                                         malware traps before you install or open it. Nothing is run.
+ 2. Set up a new project securely        Threat model, safe defaults, CI security checks, secret scanning.
+ 3. Add security rules for your AI tools Claude Code, Cursor, Antigravity, Windsurf, Copilot, Codex, Gemini.
+ 4. Quick check of my changes            About 2 minutes, before you push or merge a PR.
+ 5. Full security audit                  Whole project, findings report with fixes.
+ 6. Test a running app                   OWASP ZAP scan of localhost or staging (only apps you own).
+ 7. Block insecure code in CI            Security workflow for GitHub Actions.
+
+Reply with a number, or just describe what you need.
+```
+
+If the user picks a number, run the matching mode below. If they describe something else, pick the closest mode.
+
+## Choosing a mode
 
 | Mode | Use when the user says | What runs |
 |:---|:---|:---|
-| **Secure build** | "start / scaffold a new project", "set up security from the start", "make this project secure by design", "follow security best practices while we build", or you are about to write a feature with this skill loaded | [Secure build mode](#secure-build-mode-security-from-day-one) below. |
-| **Quick check** | "quick scan", "is this safe?", "check this PR / file / folder", "before I push" | The quick check below. No questions, no installs, no network, no DAST. |
-| **Full audit** | "audit this project", "security review", "pen-test", "harden" (default when unclear) | All six steps below. |
+| **Repo intake** (menu 1) | "check this repo before I run it", "a client sent me this project", "is it safe to npm install?", "take-home test from a recruiter", or you are asked to install / run / build a project whose origin you do not know | [Repo intake](#repo-intake-check-a-project-before-running-it) below. Nothing from the project runs. |
+| **Secure build** (menu 2, 3, 7) | "start / scaffold a new project", "set up security from the start", "make this project secure by design", "follow security best practices while we build", or you are about to write a feature with this skill loaded | [Secure build mode](#secure-build-mode-security-from-day-one) below. |
+| **Quick check** (menu 4) | "quick scan", "is this safe?", "check this PR / file / folder", "before I push" | The quick check below. No questions, no installs, no network, no DAST. |
+| **Full audit** (menu 5, 6) | "audit this project", "security review", "pen-test", "harden" | All six steps below (menu 6 = Step 5 only). |
+
+If the request is a security request but the mode is unclear, show the menu instead of guessing.
 
 If the user asks for a quick check but the scope is a whole large project, do the quick check and offer the full audit
 once at the end.
@@ -77,6 +104,27 @@ once at the end.
    definitions.
 5. **Answer in the short form** from [report-format.md](./references/report-format.md#3-quick-check-reply): verdict,
    confirmed findings with `file:line` and fix, and one line on what was not covered (dependencies, DAST).
+
+## Repo intake: check a project before running it
+
+Use this before anything from an untrusted project runs: `npm install`, `npm run dev`, builds, tests, `pip install`,
+Gradle sync, or opening it in an IDE that trusts the workspace. Fake "client projects" hide malware in a repo
+`.npmrc` token, an unused scoped package and a `require()` inside `try/catch` in `tailwind.config.js` (details:
+[untrusted-repo-intake.md](./references/untrusted-repo-intake.md)).
+
+1. **Do not run anything from the project.** Not even `npm install --ignore-scripts` yet.
+2. **Scan** (read-only, no network):
+   ```bash
+   python "$SKILL_DIR/scripts/repo_intake.py" --target . --format json
+   ```
+   With the user's OK, add `--online` to check that scoped packages exist on registry.npmjs.org (it sends only
+   package names).
+3. **Read every flagged file yourself**, plus every config file, `package.json` scripts and `.vscode/` (Step 2 of
+   the reference). Decode encoded strings by reading them; never execute them.
+4. **Answer with a verdict first**: *DO NOT RUN* (any High), *REVIEW FIRST* (Medium) or *NO KNOWN TRAPS* (still
+   use a sandbox), then each finding in plain language with `file:line`, then the safe next steps (sandbox,
+   Restricted Mode, `npm ci --ignore-scripts`, and that `dev` / `build` still run config files).
+5. If the user already ran it, give the "If you already ran it" steps from the reference first.
 
 ## Secure build mode: security from day one
 

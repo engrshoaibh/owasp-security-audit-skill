@@ -28,6 +28,21 @@ python scripts/loophole_scanner.py --target .
 python scripts/loophole_scanner.py --target . --format json --run-tools
 ```
 
+### Writing JSON reports on Windows
+
+Prefer a tool's own output-file flag (`--output-file`, `--report-path`, `-o`) over a shell redirect. In Windows
+PowerShell 5.1, `>` writes UTF-16LE, so `npm audit --json > npm-audit.json` produces a file that JSON parsers
+reject. For tools that only print to stdout:
+
+```powershell
+# Windows PowerShell 5.1: let cmd do the redirect (writes the bytes as-is, UTF-8)
+cmd /c "npm audit --json > npm-audit.json"
+# or: npm audit --json | Out-File -Encoding utf8 npm-audit.json   (adds a BOM; read it with encoding="utf-8-sig")
+# PowerShell 7+: ">" already writes UTF-8 without a BOM
+```
+
+bash, zsh and `cmd.exe` redirects are fine as written below.
+
 ---
 
 ## 19.1 Secret & Credential Leak Detection [ALWAYS RUN FIRST]
@@ -74,7 +89,7 @@ codeql database analyze codeql-db codeql/javascript-queries:codeql-suites/javasc
 ```
 
 ### Language-Specific Scanners
-- **Node.js**: `npm audit --json > npm-audit.json`
+- **Node.js**: `npm audit --json > npm-audit.json` (on Windows PowerShell see [Writing JSON reports on Windows](#writing-json-reports-on-windows)). Never `npm audit fix --force` without the user's OK.
 - **Python**: `bandit -r . -f json -o bandit.json` and `pip-audit -f json -o pip-audit.json`
 - **PHP / Laravel**: `./vendor/bin/psalm --taint-analysis` and `composer audit`
 - **Ruby / Rails**: `brakeman -f json -o brakeman.json` and `bundle-audit check --update`
@@ -92,8 +107,12 @@ The skill employs a **Two-Tier SCA Engine** so developers can pick between light
 - **Best for**: Node.js, Python, Go, Rust, Ruby, and modern cloud stacks.
 - **Why**: Zero setup overhead, takes seconds, maps exact commit hashes with zero false positives.
 ```bash
-# Google OSV-Scanner (Multi-ecosystem lockfile scanner)
-osv-scanner -r . --format json > osv-report.json
+# Google OSV-Scanner (multi-ecosystem lockfile scanner). v2 flags: --format, --output-file
+# (there is no -o; v1 used --output). Whole repo, recursive:
+osv-scanner scan source -r --format json --output-file osv-report.json .
+# One lockfile at a time, so each result is tied to the package it ships in:
+osv-scanner scan source --lockfile functions/package-lock.json --format json --output-file osv-functions.json
+osv-scanner scan source --lockfile pubspec.lock --format json --output-file osv-pubspec.json
 
 # Aqua Trivy (Vulnerabilities + secrets + misconfigurations)
 trivy fs . --scanners vuln,secret --severity HIGH,CRITICAL
@@ -106,6 +125,15 @@ composer audit
 bundle-audit check --update
 dotnet list package --vulnerable --outdated
 ```
+
+**Scan every lockfile that exists** (root and nested: `package-lock.json` / `pnpm-lock.yaml` / `yarn.lock` in
+`functions/` or `firebase/functions/`, `pubspec.lock`, `deno.lock` in `supabase/functions/`, `poetry.lock`,
+`go.sum`). Find them with `git ls-files '*lock*' '*.lock' go.sum`. Report any package folder that has a manifest
+but no lockfile, since its resolved versions cannot be checked.
+
+**Classify every hit by reachability** before it enters the register (Reachable sink, Loaded, Installed unused,
+Dev toolchain: see SKILL.md Step 4), and confirm that any version you recommend was published
+(`npm view <pkg>@<version> version` prints nothing for a version that does not exist).
 
 ### Tier 2: Deep OWASP Dependency-Check (NIST NVD / CPE Scanner)
 - **Best for**: Java (`pom.xml`, `.jar`), .NET (`.dll`), C/C++, legacy archives, and enterprise audits requiring official NIST NVD/CPE compliance mappings.
@@ -284,6 +312,9 @@ apktool d app-release.apk -o apk_out/
 ```
 
 ### SSL/TLS & Security Headers
+Check headers on production or staging hosting, not on a local dev server (`flutter run`, `vite`, `next dev`):
+dev servers do not apply `firebase.json` `hosting.headers` or reverse-proxy config. A header missing on a dev
+server is a finding only if the production config is missing it too.
 ```bash
 ./testssl.sh --jsonfile tls.json https://staging.example.com
 curl -s -D- https://staging.example.com -o /dev/null | grep -iE "strict-transport|content-security|x-frame|x-content-type|referrer-policy|permissions-policy"
@@ -321,7 +352,7 @@ During Phase 2 review, never evaluate findings in isolation — trace **how an a
 
 | Tool Finding | Audit Module |
 |:---|:---|
-| `gitleaks` / `trufflehog` secret hit | Module 1.5 (Secrets Management) |
+| `gitleaks` / `trufflehog` secret hit | Module 1.5 (Secrets Management). Fixed only after the three checks in SKILL.md "Closing a leaked secret" (working tree, history, least-privilege replacement) |
 | `semgrep` / `bearer` / `sqlmap` SQLi or CmdInj | Module 1.2 (Input Validation) & Module 6 (Database) |
 | `recheck` / `redos-detector` catastrophic regex | Module 1.2.7 (ReDoS Loop Prevention) |
 | `dalfox` / `semgrep` XSS | Module 4.1 (Frontend XSS) |

@@ -14,7 +14,7 @@ Use these ids in the `owasp` field of every finding. Pick the most specific cate
 | A04:2025 | Cryptographic Failures | core-baseline-auth 1.1, Module 15 | SEC-02, TLS-01, CRYPTO-01/02/03, MOB-01/04/06 |
 | A05:2025 | Injection (SQL, NoSQL, OS, template, XSS) | core-baseline-auth 1.2, frontend-web 4.1, databases-apis Module 6 | INJ-01/02/03, SSTI-01, XSS-01, NOSQL-01 |
 | A06:2025 | Insecure Design | databases-apis Module 17 (business logic, races), secure-by-design 0.1–0.2 (threat model, secure defaults) | LOOP-01 |
-| A07:2025 | Authentication Failures | core-baseline-auth Module 2 | SEC-01/03/04/05, JWT-01, WEB-01 |
+| A07:2025 | Authentication Failures | core-baseline-auth Module 2 | SEC-01/03/04/05/06, JWT-01, WEB-01 |
 | A08:2025 | Software or Data Integrity Failures | core-baseline-auth (deserialization), infra-cloud-cicd 12C | DESER-01, LLM-02 |
 | A09:2025 | Security Logging and Alerting Failures | core-baseline-auth 1.4 | manual review |
 | A10:2025 | Mishandling of Exceptional Conditions | core-baseline-auth 1.3 & 1.7 (fail-open error paths, unhandled exceptions, resource cleanup) | LOOP-03 |

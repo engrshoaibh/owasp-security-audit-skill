@@ -24,6 +24,7 @@ import loophole_scanner as ls  # noqa: E402
 SAMPLE_AWS_ID = "AKIA" + "Z" * 4 + "7QWERTY2" + "ABCD"          # 20 chars, matches AKIA[0-9A-Z]{16}
 SAMPLE_OPENAI = "sk-" + "proj-" + "a1B2c3D4e5F6g7H8i9J0kLmN"
 SAMPLE_GITHUB = "gh" + "p_" + "A" * 36
+SAMPLE_GOOGLE = "AI" + "za" + "Sy" + "B" * 33                     # 39 chars, matches AIza[0-9A-Za-z_-]{35}
 
 
 def scan(files: dict[str, str], git: bool = False) -> list[ls.Finding]:
@@ -47,6 +48,7 @@ def rule_ids(files: dict[str, str], **kw) -> set[str]:
 CASES = [
     ("SEC-01", "app.py", f'key = "{SAMPLE_AWS_ID}"', 'key = "AKIA_NOT_A_KEY"'),
     ("SEC-03", "app.js", f'const k = "{SAMPLE_OPENAI}";', 'const k = process.env.OPENAI_API_KEY;'),
+    ("SEC-06", "firebase_options.dart", f"apiKey: '{SAMPLE_GOOGLE}',", "apiKey: String.fromEnvironment('KEY'),"),
     ("SEC-04", "db.py", 'URL = "postgres://admin:Xk29fLq@prod-db.internal:5432/app"', 'URL = os.environ["DATABASE_URL"]'),
     ("SEC-05", "auth.js", "const s = process.env.JWT_SECRET || 'dev-secret';", "const s = process.env.JWT_SECRET;"),
     ("TLS-01", "client.py", "requests.get(url, verify=False)", "requests.get(url, verify=True)"),

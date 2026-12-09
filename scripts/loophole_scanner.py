@@ -137,11 +137,9 @@ RULES: list[Rule] = [
         "CWE-798", ("A07:2025", "LLM02:2025"), "1.5 / 10.5.3 Secrets",
         re.compile(
             r"\b(?:sk-proj-[A-Za-z0-9_-]{20,}|sk-ant-[A-Za-z0-9_-]{20,}|sk_live_[A-Za-z0-9]{16,}|rk_live_[A-Za-z0-9]{16,}"
-            r"|ghp_[A-Za-z0-9]{30,}|gho_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[abpr]-[A-Za-z0-9-]{10,}"
-            r"|AIza[0-9A-Za-z_-]{35})"
+            r"|ghp_[A-Za-z0-9]{30,}|gho_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[abpr]-[A-Za-z0-9-]{10,})"
         ),
-        "Move API keys to server-side env / secrets manager and rotate exposed keys. (AIza Firebase client keys "
-        "are public by design but need GCP API restrictions and strict Security Rules.)",
+        "Move API keys to server-side env / secrets manager and rotate exposed keys.",
         masked=True,
     ),
     Rule(
@@ -156,6 +154,16 @@ RULES: list[Rule] = [
         ("A02:2025", "A07:2025"), "2.3 JWT / Session",
         re.compile(r"(?:JWT_SECRET|SESSION_SECRET|APP_KEY|SECRET_KEY)\s*(?:=[^#\n]*)?(?:\|\||\?\?|\bor\b)\s*['\"][^'\"]{3,}['\"]", re.IGNORECASE),
         "Fail closed on startup if the signing secret env var is unset; never fall back to a hardcoded default.",
+    ),
+    Rule(
+        "SEC-06", "Google / Firebase API key in source (usually a public client identifier)", "Low", "low",
+        "CWE-798", ("A07:2025",), "1.5 / 8.5 Secrets",
+        re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b"),
+        "Firebase web / mobile API keys are public identifiers: Informational if no Admin SDK / service-account JSON "
+        "ships with the client and Security Rules enforce access. Restrict the key (allowed APIs, app / referrer) "
+        "in the GCP console. If it is a server-only Google Cloud key (Maps server, Gemini, etc.), move it server-side "
+        "and rotate it.",
+        masked=True,
     ),
     # --- TLS / Auth / Config ---
     Rule(

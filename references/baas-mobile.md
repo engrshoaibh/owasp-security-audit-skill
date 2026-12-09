@@ -23,6 +23,13 @@ Evaluate ONLY the sections matching the confirmed stack.
 - [ ] **8.7** Firebase App Check (Play Integrity / App Attest / reCAPTCHA Enterprise) is enabled and enforced as anti-abuse defense (NOT as replacement for Security Rules).
 - [ ] **8.8** Cloud Functions (`onCall` / `onRequest`) verify `context.auth` / ID token, authorize per-resource ownership, validate inputs, and apply rate limits.
 - [ ] **8.9** Dev/staging/production Firebase projects are isolated; Security Rules have automated emulator unit tests (`@firebase/rules-unit-testing`).
+- [ ] **8.10** **Generic API proxy functions** (any backend: Cloud Functions, Supabase Edge Functions, Lambda, Next.js API routes). A function that takes a URL, base URL, API key, or headers from the client and calls them with the server's network is an **open proxy and an SSRF sink** (A01:2025 / CWE-918), even when every other control is in place. Rate it on its own, not as part of "the backend is configured". Check:
+  - **Verify the caller with the auth system the app actually uses.** `context.auth` / `request.auth` in Firebase callables is only set for Firebase Auth users. If the app signs in with Supabase Auth (or another IdP) and calls Firebase Functions, those fields are empty: verify the bearer token server-side (for Supabase, `GET <SUPABASE_URL>/auth/v1/user` with `Authorization: Bearer <access token>` and the project's `apikey` header, or `supabase.auth.getUser(jwt)`), reject on failure, and take the user id from that response.
+  - **Pin targets and keys on the server.** Ignore any client-supplied backend URL (for example `supabaseUrl`), anon key, or third-party API key. The function builds the request from a fixed allowlist of endpoints and server-side config.
+  - **Bind third-party keys as secrets**, for example `onRequest({ secrets: ["PROVIDER_API_KEY"] }, ...)` with `defineSecret` (2nd gen) or `runWith({ secrets: [...] })` (1st gen), or `Deno.env.get()` in Supabase Edge Functions. No hardcoded fallback key in source. If the secret is missing, fail closed with a generic 500 and log the cause server-side.
+  - **Force resource ids to the verified user.** Fields such as `userId`, `ownerId`, `reportingUserId` are set from the verified uid, never taken from the request body (BOLA, see access-control-review.md).
+  - **CORS allowlists exact origins.** Reflecting the request `Origin` (or `cors({ origin: true })`) with credentials is a finding. Dev origins are listed exactly (for example `http://localhost:5173`) and only in dev config, never as a substring or regex match on `localhost`.
+- [ ] **8.11** Deploy and test commands in the report use the project id copied from the repo (`.firebaserc`, `google-services.json` `project_id`, `GoogleService-Info.plist`, `firebase_options.dart`), not retyped. A wrong id fails with 403 and looks like a permissions bug.
 
 ---
 
@@ -43,6 +50,7 @@ Evaluate ONLY the sections matching the confirmed stack.
 
 ### 11.1 Local Data Protection & Storage
 - [ ] **11.1.1** Access/refresh tokens, passwords, and PII are stored in Keystore/Keychain (`flutter_secure_storage`, EncryptedSharedPreferences/Keystore, iOS Keychain) — NEVER plain-text `SharedPreferences`, `UserDefaults`, `AsyncStorage`, or unencrypted SQLite/Hive/Isar/Drift.
+  - *Triage note*: a `SharedPreferences` write on Android/iOS is not a web `localStorage` bug, and ciphertext written there under a Keystore/Keychain key (`flutter_secure_storage`, `EncryptedSharedPreferences`) is not plain-text storage. On Flutter **web**, `flutter_secure_storage` and `shared_preferences` use browser storage, so judge those under frontend-web.md 4.5.2 instead.
 - [ ] **11.1.2** Encryption keys for local DBs (SQLCipher, encrypted Hive) are generated securely and stored in Keystore/Keychain, not hardcoded.
 - [ ] **11.1.3** Sensitive data is omitted from `print`/`debugPrint`/`NSLog`/`Log.d`, temp files, and external storage; caches/tokens are wiped on logout & account switch.
 - [ ] **11.1.4** Android `allowBackup` / `dataExtractionRules` and iOS backup exclusions (`NSURLIsExcludedFromBackupKey`) protect sensitive files; app-switcher previews, screenshots (`FLAG_SECURE`), clipboard, and keyboard autocomplete (`enableSuggestions: false`, `autocorrect: false`) are restricted for sensitive screens/fields.

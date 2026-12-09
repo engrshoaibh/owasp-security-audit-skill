@@ -43,9 +43,15 @@ python "$SKILL_DIR/scripts/loophole_scanner.py" --target . --format json
 5. **Active DAST only against localhost or a staging URL the user names**, with explicit authorization.
    Never scan production or third-party hosts.
 6. **Never print full secrets.** The scanner masks them; do the same in your own messages and reports
-   (show at most the first 4 and last 2 characters).
-7. **Heuristic hits are leads, not verdicts.** Read the code around every scanner hit before reporting it. Drop
-   false positives, and say why when you downgrade one.
+   (show at most the first 4 and last 2 characters). A password, JWT or API key that the user pasted into the
+   conversation is never repeated: refer to it by its last 4 characters only.
+7. **Scanner hits are leads, not verdicts.** A tool's severity is not the finding's severity. Before a hit enters
+   the register, re-read the sink and the data that reaches it, then keep, downgrade or drop it, and record why
+   (see [Triage before the register](#triage-before-the-register)).
+8. **Copy identifiers from the repo, never from memory.** Cloud project ids, bucket names, function names and
+   regions in commands you give the user come from the project's own config (`.firebaserc`,
+   `google-services.json`, `GoogleService-Info.plist`, `firebase_options.dart`, `supabase/config.toml`). A
+   one-letter typo in a project id fails with 403 and looks like a permissions bug.
 
 ## Menu: when the user has not named a task
 
@@ -79,8 +85,10 @@ If the user picks a number, run the matching mode below. If they describe someth
 | **Secure build** (menu 2, 3, 7) | "start / scaffold a new project", "set up security from the start", "make this project secure by design", "follow security best practices while we build", or you are about to write a feature with this skill loaded | [Secure build mode](#secure-build-mode-security-from-day-one) below. |
 | **Quick check** (menu 4) | "quick scan", "is this safe?", "check this PR / file / folder", "before I push" | The quick check below. No questions, no installs, no network, no DAST. |
 | **Full audit** (menu 5, 6) | "audit this project", "security review", "pen-test", "harden" | All six steps below (menu 6 = Step 5 only). |
+| **Follow-up** | after an audit in this conversation: "check the dependencies", "fix the email function", "retest F-3", "did that fix it?" | [Follow-up mode](#follow-up-mode-after-an-audit): only the slice named, no new scoping questions. |
 
-If the request is a security request but the mode is unclear, show the menu instead of guessing.
+If the request is a security request but the mode is unclear, show the menu instead of guessing, unless this
+conversation already ran an audit: then use follow-up mode.
 
 If the user asks for a quick check but the scope is a whole large project, do the quick check and offer the full audit
 once at the end.
@@ -179,6 +187,22 @@ be part of how the project is built. Read [secure-by-design.md](./references/sec
 
 Report the baseline as a short table (control, status, fix) and list what you added.
 
+## Follow-up mode: after an audit
+
+If this conversation already confirmed the stack and scope, do not ask the Step 1 questions again and do not
+re-run the whole audit. Run only the slice the user named, inside the scope already confirmed:
+
+| User asks | Run only |
+|:---|:---|
+| "check dependencies", "is X vulnerable?" | Step 4 on the lockfiles already found, with the reachability class for each hit |
+| "fix <file / function / finding>" | the fix, then a retest of that finding: re-read the sink, re-run the rule or tool that found it, and check what a fix must also close (for a secret, the three checks in [Closing a leaked secret](#closing-a-leaked-secret)) |
+| "retest", "did that fix it?" | the original evidence for each named finding, and say `Fixed`, `Partly fixed` or `Still open` with `file:line` |
+| "scan the running app" | Step 5 only, against the URL already authorized |
+
+Ask a question only if the new request leaves the confirmed scope (a new repo, a new URL to scan, new tools to
+install, or anything that sends data off the machine). Update the existing register's statuses instead of
+starting a new report.
+
 ## Progress tracker
 
 Show this at each step and update it as you go:
@@ -242,7 +266,20 @@ python "$SKILL_DIR/scripts/loophole_scanner.py" --target . --format json --run-t
   `rule_id`, `severity`, `confidence`, `cwe`, `owasp`, `file`, `line`, masked `snippet` and `remediation`.
 - `context: "non-production"` means a test, example or docs path; its severity is already lowered one level.
 - Also run `gitleaks` / `trufflehog` (offline) / `semgrep` / `bandit` if installed (`--run-tools` does this).
-- Share Critical and High hits as soon as you have confirmed them.
+- Triage every hit (below) before sharing it. Share Critical and High hits as soon as you have confirmed them.
+
+### Triage before the register
+
+Every scanner hit is a lead. Re-read the sink, then keep it, downgrade it or drop it, and record the reason in
+the register (a "Downgraded / dismissed" list). Common cases:
+
+| Hit | Usually |
+|:---|:---|
+| Google / Firebase web API key (`AIza...`) in a client app | Informational, if no Admin SDK / service-account JSON ships with the client and access is enforced by Security Rules or RLS. Still note that the key should have API restrictions in the GCP console. |
+| Supabase `anon` / `sb_publishable_*` key in a client app | Informational, if RLS covers every exposed table (check that separately: 9.1). |
+| `SharedPreferences` write on Android / iOS | Not a web `localStorage` bug. If the value is ciphertext under a Keystore / Keychain key (`flutter_secure_storage`, `EncryptedSharedPreferences`), it is not plain-text storage. Plain tokens or PII in `SharedPreferences` stay a finding (11.1.1). |
+| Hit in a file no shipped code imports | Downgrade or drop; say which entry points you checked. |
+| Header findings from a local dev server | See Step 5: a finding only if production config lacks them too. |
 
 ## Step 4: Dependency & supply chain (SCA)
 
@@ -257,7 +294,33 @@ NVD sync takes 5 to 15 minutes unless `NVD_API_KEY` is set (the scanner passes i
 dependency-check --scan . --format JSON --out odc-reports
 ```
 
-Report each CVE with package, installed version, fixed version, and whether the vulnerable code path is reachable.
+Scan every lockfile that exists, not only the root one: for example `pubspec.lock`, each `package-lock.json` /
+`pnpm-lock.yaml` / `yarn.lock` (root, `functions/`, `firebase/functions/`), `deno.lock` in Supabase Edge
+Functions, `poetry.lock`, `go.sum`. List each package folder that has a manifest but no lockfile, since its
+versions cannot be checked.
+
+Report each CVE with package, installed version, fixed version, and a **reachability class** (required). Most
+scanner rows are not exploitable; this column is what makes the list useful:
+
+| Class | Meaning | Severity |
+|:---|:---|:---|
+| **Reachable sink** | Imported by shipped code, and untrusted input reaches the vulnerable function | Rate with the rubric; this is the real finding |
+| **Loaded** | Imported at startup (often as a transitive dependency of an SDK), but input does not reach the bug | Usually one level lower; fix with the normal upgrade |
+| **Installed, unused** | In the manifest or lockfile but not imported by any shipped entry point | Low; the fix is to remove the dependency |
+| **Dev toolchain** | Lint, test or build only; never runs in production | Low, unless it runs in CI on untrusted input |
+
+To classify, search for the import (`require('x')`, `import ... from 'x'`, `package:x/`) from each shipped entry
+point, and for a Reachable sink, name the `file:line` where input reaches it. Say "not traced" if you did not
+check, instead of guessing.
+
+Fixes:
+- **Never run `npm audit fix --force`** (or any automatic fix) without the user's OK: it can jump major versions
+  and break the build. Recommend explicit versions instead.
+- **Confirm every version you recommend exists** before writing it (`npm view <pkg>@<range> version`,
+  `pip index versions <pkg>`, `dart pub outdated`). For example, `firebase-admin` 12.7.0 is the last 12.x
+  release; a recommended `12.7.1` was never published and fails to install.
+- Prefer the smallest upgrade that contains the fix, and say when it is a major version.
+
 Also flag unpinned versions, missing lockfiles, abandoned packages, and (for AI projects) unpinned model downloads
 or `trust_remote_code`.
 
@@ -272,6 +335,13 @@ python "$SKILL_DIR/scripts/zap_web_scan.py" --target <url> --mode full --confirm
 ```
 
 Otherwise mark the step `SKIPPED (static-only)` and move on.
+
+**Dev server vs production hosting.** A local dev server (`flutter run -d chrome`, `vite`, `next dev`,
+`ng serve`, `webpack-dev-server`) does not serve production headers. Missing CSP, `X-Frame-Options` /
+`frame-ancestors`, HSTS, or an `X-Powered-By` header seen on it is a finding only if the production config is
+missing them too: check `firebase.json` `hosting.headers`, `vercel.json`, `netlify.toml` / `_headers`, nginx /
+Caddy / CDN config, or the framework's header middleware. Report it against that config file, not against the
+dev URL, and never file a production CSP bug from a dev-server scan alone.
 
 ## Step 6: Deep review & findings register
 
@@ -294,9 +364,28 @@ Otherwise mark the step `SKIPPED (static-only)` and move on.
    in the report.
 3. **Rate every finding** with the [severity rubric](./references/severity-rubric.md) and give a confidence level.
 4. **Chain weaknesses** into realistic attack paths (for example: permissive CORS + missing CSRF → account takeover).
+   A server function that forwards client-supplied URLs, keys or headers is its own finding (open proxy / SSRF),
+   separate from "the backend is configured": see baas-mobile.md 8.10.
 5. **Deliver the register** in the format from [report-format.md](./references/report-format.md):
    verdict, summary counts, findings sorted Critical → Low with `file:line`, evidence, OWASP/CWE tags and a concrete
    fix, then the attack chains and what was not covered.
+
+### Closing a leaked secret
+
+Deleting the line that held a secret does not close the finding. Before you mark it fixed, check all three and
+report each:
+
+1. **Working tree**: the secret no longer appears anywhere (`gitleaks dir`, or a search for its last 4
+   characters), including `.env` files shipped to clients and build output.
+2. **History**: `gitleaks git` or `git log -p -S '<last 8 characters>'` still finds it in past commits. Say so.
+   Rotating (revoking) the key is required; rewriting history is optional and does not replace rotation, because
+   clones, forks and caches keep the old commits.
+3. **Replacement key**: the new key lives only on the server (a secret manager or the platform's secrets binding)
+   and has least privilege. Most providers offer restricted keys (for example, Brevo API keys can be Restricted
+   to chosen resources, or the app can use an SMTP key for sending only); a full-access key for a send-only use
+   is a finding. Do not tell the user to turn on a provider's IP allowlist for serverless functions (Cloud
+   Functions, Lambda, Edge Functions) unless the function has a static egress IP (for example through Cloud
+   NAT): calls from unlisted IPs are rejected and the feature breaks.
 
 Offer, once, to write the register to a file (`SECURITY-AUDIT.md`), export SARIF for GitHub code scanning
 (`--format sarif --output results.sarif`), or apply fixes for the top findings. If `secure_start.py` reports

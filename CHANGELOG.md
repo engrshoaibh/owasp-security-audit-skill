@@ -2,6 +2,29 @@
 
 All notable changes to this project are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Follow-up mode**: after an audit in the same conversation, "check dependencies", "fix this function" or
+  "retest F-3" runs only that slice without re-scoping.
+- **Dependency reachability classes** (Reachable sink, Loaded, Installed unused, Dev toolchain) are required for every
+  SCA row; every lockfile is scanned and folders without one are listed; recommended versions must be confirmed to
+  exist; no `npm audit fix --force`.
+- **Triage before the register**: scanner severity is not finding severity; downgrades are recorded with a reason.
+- **baas-mobile 8.10 / 8.11**: generic API proxy functions as their own SSRF / open-proxy control (verify the
+  token of the auth system actually used, pin URLs and keys server-side, bind secrets, force ids to the verified
+  user, exact-origin CORS); project ids copied from the repo.
+- **Closing a leaked secret**: working tree, git history and least-privilege replacement checks; secrets the user
+  pastes are shown by their last 4 characters only.
+- Dev-server header findings count only if production hosting config lacks the headers too.
+
+### Changed
+- Google / Firebase `AIza` keys moved from `SEC-03` (Critical) to new rule `SEC-06` (Low, low confidence).
+- Report summary lists scans actually run, findings confirmed / downgraded and the release line, with a dependency
+  table and a downgraded list; never an invented count of controls reviewed.
+- Windows: JSON reports written without UTF-16 redirects; osv-scanner commands use `--output-file` and per-lockfile
+  `--lockfile` scans.
+
 ## [0.3.0] - 2026-12-08
 
 ### Added

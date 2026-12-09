@@ -58,7 +58,10 @@ Other outputs:
 
 **Verdict:** Not approved | Approved with accepted risks | Approved
 **Scope:** <stack>, <commit / branch>, <date>
-**Coverage:** static ✓ · secrets ✓ · SCA ✓ · DAST skipped (no staging URL) · manual review of auth and data access ✓
+**Scans run:** loophole_scanner · gitleaks dir + git · osv-scanner (3 lockfiles: `package-lock.json`,
+`functions/package-lock.json`, `pubspec.lock`) · DAST skipped (no staging URL) · manual review of auth and data access
+**Findings:** 7 confirmed · 5 downgraded or dismissed (listed below) · 2 need review
+**Release:** Not ready: fix F-1 and F-2 first.
 
 | Critical | High | Medium | Low | Needs review |
 |:---:|:---:|:---:|:---:|:---:|
@@ -79,6 +82,21 @@ Other outputs:
 
 (... one block per finding, Critical → Low ...)
 
+## Dependencies
+
+| Package | Installed | Fixed in (verified) | Advisory | Class | Evidence |
+|:---|:---|:---|:---|:---|:---|
+| http-client-lib | 1.4.0 | 1.4.2 | GHSA-xxxx | Reachable sink | `functions/api.js:30` sends request JSON through it |
+| protobuf-lib | 7.2.4 | 7.2.5 | GHSA-xxxx | Loaded | pulled in by the server SDK at startup; input does not reach it |
+| llm-framework | 0.1.0 | 0.3.0 | GHSA-xxxx | Installed, unused | in `package.json`, never imported |
+| lint-plugin | 2.0.0 | 2.1.0 | GHSA-xxxx | Dev toolchain | lint only |
+
+(Package names and versions above are placeholders.)
+
+## Downgraded or dismissed
+- `SEC-06` `lib/firebase_options.dart:12`: Firebase web API key, a public identifier. No service-account JSON in
+  the client; Firestore rules reviewed (8.1). Informational: restrict the key in the GCP console.
+
 ## Attack chains
 1. F-3 permissive CORS + F-5 missing CSRF token → cross-site account takeover.
 
@@ -93,7 +111,14 @@ Rules for the register:
 - One finding per root cause; list extra locations under it instead of repeating the finding.
 - Every Critical/High has evidence (the input path), not only the matched line.
 - Fixes are concrete code or config for this project, not generic advice.
-- Mask secrets (first 4 and last 2 characters at most) and say whether the secret must be rotated.
+- Mask secrets (first 4 and last 2 characters at most) and say whether the secret must be rotated. A secret the
+  user pasted in chat is shown by its last 4 characters only.
+- Report only numbers you counted: scans actually run (with the lockfiles or URLs each covered), findings
+  confirmed, findings downgraded or dismissed, and the release line. Do not report a "controls reviewed" count or
+  any other number you did not count.
+- Every dependency row has a reachability class, and every "fixed in" version was checked to exist.
+- Commands in the fix (deploy, rules tests, secret binding) use project ids and names copied from the repo's
+  config, not typed from memory.
 
 ## 3. Quick check reply
 

@@ -53,6 +53,55 @@ python "$SKILL_DIR/scripts/loophole_scanner.py" --target . --format json
    `google-services.json`, `GoogleService-Info.plist`, `firebase_options.dart`, `supabase/config.toml`). A
    one-letter typo in a project id fails with 403 and looks like a permissions bug.
 
+## Work on your own; ask only at the gates
+
+Do all read-only work yourself, without asking: reading files, running the built-in scripts, running scanners
+that are already installed (offline flags), triage, reachability tracing, and writing findings in chat. Do not ask
+the user to run commands you can run, and do not ask questions you can answer from the code.
+
+Stop for the user's confirmation only at these gates. Collect the ones you need into **one message** with a
+numbered list and a default for each, so one reply ("yes to all", "1 and 3") unblocks the rest of the run:
+
+| Gate | Why it needs a yes |
+|:---|:---|
+| Installing tools (`setup_tools.py --install`) | changes the machine |
+| Anything that sends data off the machine: registry lookups (`npm view`, `repo_intake.py --online`), Semgrep registry rules, TruffleHog verification, NVD downloads | data leaves the machine |
+| DAST against a URL | sends attack traffic; only localhost or staging the user names |
+| Running the project's own code (install, build, tests, dev server) | can execute untrusted code |
+| Editing project files: applying fixes, adding CI, agent rules, `SECURITY-AUDIT.md` | changes their code; show the diff or file list first |
+
+If the user does not answer a gate, take its safe default (skip it) and keep going with everything else; list what
+was skipped under "Not covered". A yes covers that gate for the rest of the conversation: do not ask again for the
+same kind of action in the same scope.
+
+Never do these, even with a yes, and hand them to the user as steps instead: scanning production or third-party
+hosts, rotating or revoking keys in a provider console, rewriting git history or force-pushing, deploying, and
+printing a full secret.
+
+## Follow-up checks: never stop at one finding
+
+A finding or fix is a starting point. Before you report it, and again after it is fixed, run the checks that
+follow from it yourself (they are read-only), and offer the ones that need a gate:
+
+| After | Run yourself | Then offer |
+|:---|:---|:---|
+| Confirming a finding | **Variant search**: the same pattern elsewhere (same API, same helper, same missing check on sibling routes or functions). **Related sinks**: other places the same untrusted input reaches. **Chain check**: does it combine with another finding into a worse path? | the fix for this and every variant |
+| Applying a fix | **Retest**: re-read the sink and re-run the rule or tool that found it (`loophole_scanner.py --quick --paths <files>`). **Regression scan** of the changed files (`--changed`). Check the fix did not move the bug (for example, a key moved from the client into a function that still accepts it from the request). | a regression test that fails on the old code, and a CI gate or agent rule so the class does not return |
+| A secret finding | the three checks in [Closing a leaked secret](#closing-a-leaked-secret) | the rotation steps for the user |
+| A dependency finding | reachability class, and whether the upgrade pulls other vulnerable versions | the upgrade, with the verified version |
+| Finishing a slice | which slice has the most risk left (for example: dependencies after secrets, access control after auth, DAST once a staging URL exists) | that slice as the next step |
+
+End every result (quick check, register, follow-up) with **Next checks**: one to three concrete next actions,
+highest risk first, each startable with a one-word reply, for example:
+
+```text
+Next checks
+1. Same missing owner check in 4 other invoice routes: fix all (edits 4 files)
+2. Retest F-2 after your key rotation
+3. Dependency scan of functions/ (not run yet)
+Reply 1, 2, 3 or "all".
+```
+
 ## Menu: when the user has not named a task
 
 Show this menu when the skill is invoked with no specific task (for example `/owasp-security-audit` on its own,
@@ -111,7 +160,8 @@ once at the end.
    only), auth/session changes, new outbound HTTP calls (SSRF), new file paths built from input, and new LLM tool
    definitions.
 5. **Answer in the short form** from [report-format.md](./references/report-format.md#3-quick-check-reply): verdict,
-   confirmed findings with `file:line` and fix, and one line on what was not covered (dependencies, DAST).
+   confirmed findings with `file:line` and fix, one line on what was not covered (dependencies, DAST), and
+   **Next checks**.
 
 ## Repo intake: check a project before running it
 
@@ -199,9 +249,10 @@ re-run the whole audit. Run only the slice the user named, inside the scope alre
 | "retest", "did that fix it?" | the original evidence for each named finding, and say `Fixed`, `Partly fixed` or `Still open` with `file:line` |
 | "scan the running app" | Step 5 only, against the URL already authorized |
 
-Ask a question only if the new request leaves the confirmed scope (a new repo, a new URL to scan, new tools to
-install, or anything that sends data off the machine). Update the existing register's statuses instead of
-starting a new report.
+Ask a question only if the new request leaves the confirmed scope or reaches a gate not yet confirmed (a new repo,
+a new URL to scan, new tools to install, or anything that sends data off the machine). Update the existing
+register's statuses instead of starting a new report, run the follow-up checks for what changed, and end with
+**Next checks**.
 
 ## Progress tracker
 
@@ -235,12 +286,15 @@ Inspect manifests only (do not read the whole codebase yet):
 | `firebase.json`, `supabase/config.toml` | BaaS |
 | imports of `openai`, `anthropic`, `langchain`, `llama_index`, MCP SDKs | AI / LLM / agents |
 
-Tell the user what you detected, then ask at most three questions, all in one message:
+Tell the user what you detected and start the read-only steps (2 preflight check, 3 static scan) right away. In
+the same message, ask for the gates this audit needs, as one numbered list (see
+[Work on your own](#work-on-your-own-ask-only-at-the-gates)):
+- May I install the missing scanners (list them)?
+- May I look up package versions on public registries (sends package names only)?
 - Is there a running local or staging URL, and may I run active scans against it?
-- May I install missing scanners (list them)?
 - Any areas of special concern (auth, payments, AI tool calls, multi-tenancy)?
 
-If the user does not answer, continue in static-only mode without installing anything.
+If the user does not answer, continue in static-only mode without installing anything or using the network.
 
 ## Step 2: Tool preflight
 
@@ -317,7 +371,8 @@ Fixes:
 - **Never run `npm audit fix --force`** (or any automatic fix) without the user's OK: it can jump major versions
   and break the build. Recommend explicit versions instead.
 - **Confirm every version you recommend exists** before writing it (`npm view <pkg>@<range> version`,
-  `pip index versions <pkg>`, `dart pub outdated`). For example, `firebase-admin` 12.7.0 is the last 12.x
+  `pip index versions <pkg>`, `dart pub outdated`; these are registry lookups, so they need the network gate). If
+  the user declined it, write the version as "not verified". For example, `firebase-admin` 12.7.0 is the last 12.x
   release; a recommended `12.7.1` was never published and fails to install.
 - Prefer the smallest upgrade that contains the fix, and say when it is a major version.
 
@@ -386,6 +441,9 @@ report each:
    is a finding. Do not tell the user to turn on a provider's IP allowlist for serverless functions (Cloud
    Functions, Lambda, Edge Functions) unless the function has a static egress IP (for example through Cloud
    NAT): calls from unlisted IPs are rejected and the feature breaks.
+
+Before you deliver the register, run the [follow-up checks](#follow-up-checks-never-stop-at-one-finding) for every
+Critical and High, and end with **Next checks**.
 
 Offer, once, to write the register to a file (`SECURITY-AUDIT.md`), export SARIF for GitHub code scanning
 (`--format sarif --output results.sarif`), or apply fixes for the top findings. If `secure_start.py` reports

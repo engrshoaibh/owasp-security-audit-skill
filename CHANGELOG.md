@@ -5,6 +5,11 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 ## [Unreleased]
 
 ### Added
+- **Work on your own, ask only at the gates**: read-only work runs without questions; installs, network use, DAST,
+  running project code and file edits are confirmation gates, asked together in one numbered message, with a safe
+  default when unanswered. A yes covers that gate for the rest of the conversation.
+- **Follow-up checks**: after a finding, search for variants, related sinks and chains; after a fix, retest and
+  regression-scan the changed files. Every result ends with **Next checks** (one to three actions, one-word reply).
 - **Follow-up mode**: after an audit in the same conversation, "check dependencies", "fix this function" or
   "retest F-3" runs only that slice without re-scoping.
 - **Dependency reachability classes** (Reachable sink, Loaded, Installed unused, Dev toolchain) are required for every

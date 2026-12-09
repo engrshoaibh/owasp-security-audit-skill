@@ -105,6 +105,12 @@ Other outputs:
 
 ## Not covered
 - DAST not run (no running instance). Mobile binaries not analysed.
+
+## Next checks
+1. Fix F-1 and the same unparameterized query in 2 other repositories (`src/orders/repo.py:18`, `src/admin/repo.py:51`)
+2. Retest F-2 once the leaked key is rotated
+3. DAST baseline against staging, when a URL is available
+Reply 1, 2, 3 or "all".
 ```
 
 Rules for the register:
@@ -117,6 +123,8 @@ Rules for the register:
   confirmed, findings downgraded or dismissed, and the release line. Do not report a "controls reviewed" count or
   any other number you did not count.
 - Every dependency row has a reachability class, and every "fixed in" version was checked to exist.
+- Every Critical / High lists the variants searched for (where you looked, what you found), and the register ends
+  with **Next checks**.
 - Commands in the fix (deploy, rules tests, secret binding) use project ids and names copied from the repo's
   config, not typed from memory.
 
@@ -136,4 +144,7 @@ For a quick check, reply in chat with this shorter form instead of the full regi
 
 Dismissed as false positives: `INJ-03` in `scripts/build.js:12` (constant string).
 Not covered: dependency CVEs, dynamic testing. Ask for a full audit to include them.
+
+Next checks: 1. same missing owner filter in `invoices.ts:58` and `receipts.ts:22`: fix all three · 2. dependency scan.
+Reply 1, 2 or "all".
 ```

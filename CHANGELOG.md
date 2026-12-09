@@ -2,9 +2,19 @@
 
 All notable changes to this project are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.3.0] - 2026-12-09
 
 ### Added
+- **Untrusted repo intake** (`scripts/repo_intake.py`, `references/untrusted-repo-intake.md`): checks a project from
+  a client, job test or stranger before anything runs, for the fake client-project malware trap and its variants:
+  repo `.npmrc` tokens and registries, dangerous npm settings, `.pnpmfile.cjs`, install scripts, git/URL
+  dependencies, scoped packages never imported (`--online` checks they exist on npm), process / eval / network /
+  decoding / `require` in `try/catch` inside config files, obfuscated code, VS Code `folderOpen` tasks, devcontainer
+  `initializeCommand`, `.envrc`, Husky hooks, `setup.py` and Gradle commands. Verdict first, then findings and safe
+  next steps (sandbox, Restricted Mode, `npm ci --ignore-scripts`), plus what to do if you already ran it.
+- **Menu**: invoking the skill with no task (`/owasp-security-audit`, "what can you do?", after install) shows seven
+  numbered options instead of starting a scan.
+- Agent rules for every AI tool now say: never install / run / build an unvetted project outside a sandbox.
 - **Work on your own, ask only at the gates**: read-only work runs without questions; installs, network use, DAST,
   running project code and file edits are confirmation gates, asked together in one numbered message, with a safe
   default when unanswered. A yes covers that gate for the rest of the conversation.
@@ -29,20 +39,6 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   table and a downgraded list; never an invented count of controls reviewed.
 - Windows: JSON reports written without UTF-16 redirects; osv-scanner commands use `--output-file` and per-lockfile
   `--lockfile` scans.
-
-## [0.3.0] - 2026-12-08
-
-### Added
-- **Untrusted repo intake** (`scripts/repo_intake.py`, `references/untrusted-repo-intake.md`): checks a project from
-  a client, job test or stranger before anything runs, for the fake client-project malware trap and its variants:
-  repo `.npmrc` tokens and registries, dangerous npm settings, `.pnpmfile.cjs`, install scripts, git/URL
-  dependencies, scoped packages never imported (`--online` checks they exist on npm), process / eval / network /
-  decoding / `require` in `try/catch` inside config files, obfuscated code, VS Code `folderOpen` tasks, devcontainer
-  `initializeCommand`, `.envrc`, Husky hooks, `setup.py` and Gradle commands. Verdict first, then findings and safe
-  next steps (sandbox, Restricted Mode, `npm ci --ignore-scripts`), plus what to do if you already ran it.
-- **Menu**: invoking the skill with no task (`/owasp-security-audit`, "what can you do?", after install) shows seven
-  numbered options instead of starting a scan.
-- Agent rules for every AI tool now say: never install / run / build an unvetted project outside a sandbox.
 
 ## [0.2.0] - 2026-12-08
 

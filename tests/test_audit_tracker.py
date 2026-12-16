@@ -50,7 +50,7 @@ class SchemaTests(unittest.TestCase):
         s = self.snap()
         self.assertEqual(len(s["controls"]), 19)
         self.assertEqual(s["controls"][0]["label"], "Security Rules")
-        self.assertEqual(s["controls"][-1]["label"], "Error Handling")
+        self.assertEqual(s["controls"][-1]["label"], "Error Handling, Logging & Monitoring")
         self.assertEqual(len(schema.sheet_row(s).split("\t")), 19)
 
     def test_finding_upsert_is_idempotent(self):
@@ -199,7 +199,7 @@ class ServerTests(unittest.TestCase):
         cols = row.decode().rstrip("\n").split("\t")
         self.assertEqual(len(cols), 19)
         self.assertEqual(cols[0], "Fixed")
-        self.assertEqual(cols[8], "High")  # API Keys
+        self.assertEqual(cols[2], "High")  # API Keys
 
         status, headers, pdf = request("GET", f"{self.base}/api/s/{self.sid}/pdf")
         self.assertEqual(status, 200)

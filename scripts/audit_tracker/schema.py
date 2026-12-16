@@ -34,28 +34,28 @@ GATES: list[tuple[str, str, str]] = [
 ]
 GATE_STATUSES = ("pending", "approved", "declined", "done")
 
-# The 19 control columns of the tracking sheet, in sheet order (Security Rules ... Error Handling).
+# The 19 control columns of the tracking sheet ("Apps Security" sheet, columns D to V), in sheet order.
 # `start --controls <file.json>` replaces them for a team whose sheet uses other columns.
 CONTROLS: list[tuple[str, str]] = [
     ("security_rules", "Security Rules"),
-    ("authentication", "Authentication"),
-    ("session_jwt", "Session / JWT"),
-    ("access_control", "Access Control"),
-    ("input_validation", "Input Validation"),
-    ("injection", "Injection"),
-    ("xss_output", "XSS / Output Encoding"),
-    ("secrets", "Secrets Management"),
+    ("storage_access", "Storage Access"),
     ("api_keys", "API Keys"),
-    ("data_storage", "Data Storage"),
-    ("transport_tls", "Transport / TLS"),
-    ("security_headers", "Security Headers"),
-    ("cors_csrf", "CORS / CSRF"),
-    ("rate_limiting", "Rate Limiting"),
-    ("file_uploads", "File Uploads"),
-    ("dependencies", "Dependencies"),
-    ("server_functions", "Server / Cloud Functions"),
-    ("logging_monitoring", "Logging & Monitoring"),
-    ("error_handling", "Error Handling"),
+    ("authentication", "Authentication & MFA"),
+    ("access_control", "Access Control (Roles / IDOR)"),
+    ("session_jwt", "Session & JWT Handling"),
+    ("input_validation", "Input Validation (SQLi / XSS / Injection)"),
+    ("csrf", "CSRF Protection"),
+    ("security_headers", "Security Headers (CSP, HSTS, X-Frame)"),
+    ("transport_tls", "HTTPS / TLS Config"),
+    ("cors", "CORS Policy"),
+    ("rate_limiting", "Rate Limiting & Brute Force"),
+    ("secrets", "Secrets in Env (no .env / keys in frontend)"),
+    ("crypto", "Password Hashing & Crypto"),
+    ("file_uploads", "File Upload Security"),
+    ("ssrf", "SSRF Protection"),
+    ("misconfig", "Security Misconfig (debug mode, default creds)"),
+    ("dependencies", "Dependency Vulnerabilities (npm audit)"),
+    ("error_logging", "Error Handling, Logging & Monitoring"),
 ]
 CONTROL_VALUES = ("Critical", "High", "Medium", "Low", "Fixed", "Pending review", "N/A")
 DEFAULT_CONTROL_VALUE = "Pending review"
@@ -145,7 +145,7 @@ def normalize_controls(spec: Any) -> list[tuple[str, str]]:
         cid = cid[:40]
         if not CONTROL_ID.match(cid) or not label.strip():
             raise EventError(f"bad control entry: {item!r}")
-        out.append((cid, clean_text(label, "label", True, 60)))
+        out.append((cid, clean_text(label, "label", True, 80)))
     if len({c for c, _ in out}) != len(out):
         raise EventError("control ids must be unique")
     return out
@@ -193,6 +193,9 @@ def resolve_control(snapshot: dict, key: str) -> dict | None:
     k = key.strip().lower()
     for c in snapshot["controls"]:
         if c["id"] == k or c["label"].lower() == k:
+            return c
+    for c in snapshot["controls"]:  # short form of a long header: "Access Control" for "Access Control (Roles / IDOR)"
+        if c["label"].lower().split(" (")[0] == k:
             return c
     return None
 

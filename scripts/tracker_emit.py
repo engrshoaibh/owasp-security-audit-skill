@@ -122,7 +122,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--note")
 
     p = sub.add_parser("control", help="rate a sheet control")
-    p.add_argument("--id", required=True, help="control id (session_jwt) or label (\"Session / JWT\")")
+    p.add_argument("--id", required=True, help="control id (session_jwt) or label (\"Session & JWT Handling\")")
     p.add_argument("--value", required=True, choices=schema.CONTROL_VALUES)
     p.add_argument("--findings", help="comma-separated finding ids, e.g. F-1,F-3 (empty string clears)")
     p.add_argument("--reason")

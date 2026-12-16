@@ -1,0 +1,4 @@
+# Optional: nicer PDF layout for the audit tracker's "Generate PDF" button.
+# Without these the tracker still makes a plain built-in PDF (stdlib only).
+# xhtml2pdf is pure Python; WeasyPrint gives the best layout but needs Pango installed on the system.
+xhtml2pdf==0.2.29

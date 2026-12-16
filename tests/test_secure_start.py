@@ -52,6 +52,19 @@ class SecureStartTests(unittest.TestCase):
             by_id = {c.check_id: c for c in ss.run_checks(Path(d))[1]}
             self.assertEqual(by_id["SS-01"].status, "pass", by_id["SS-01"].detail)
 
+    def test_security_skill_state_ignored(self):
+        with make({"package.json": "{}", ".gitignore": "node_modules/\n"}) as d:
+            by_id = {c.check_id: c for c in ss.run_checks(Path(d))[1]}
+            self.assertEqual(by_id["SS-15"].status, "missing")
+            quiet_main(["--target", d, "--write"])
+            text = (Path(d) / ".gitignore").read_text()
+            self.assertTrue(text.startswith("node_modules/\n"))
+            self.assertIn(".security-skill/", text)
+            by_id = {c.check_id: c for c in ss.run_checks(Path(d))[1]}
+            self.assertEqual(by_id["SS-15"].status, "pass")
+            quiet_main(["--target", d, "--write"])
+            self.assertEqual((Path(d) / ".gitignore").read_text().count(".security-skill/"), 1)
+
     def test_write_adds_templates_without_overwriting(self):
         with make({"package.json": '{"dependencies": {"next": "15.0.0"}}', "package-lock.json": "{}",
                    "AGENTS.md": "# Team notes\n", "SECURITY-DESIGN.md": "mine\n"}) as d:

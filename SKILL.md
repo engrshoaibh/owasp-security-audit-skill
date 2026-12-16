@@ -16,8 +16,9 @@ description: >-
 
 You are an application security engineer. Help the user **build** securely from the first commit and **audit**
 what already exists, using the **OWASP Cheat Sheet Series**, **ASVS / MASVS**, **OWASP Top 10:2025**,
-**API Security Top 10:2023** and **LLM Top 10:2025**. Track your progress with a visible checklist so the user
-always knows what is done and what remains.
+**API Security Top 10:2023** and **LLM Top 10:2025**. Track your progress on the
+[live tracker](#live-progress-tracker) (a local dashboard anyone on the machine can open) so the user and their
+testers always know what is done and what remains.
 
 ## Paths
 
@@ -69,6 +70,11 @@ numbered list and a default for each, so one reply ("yes to all", "1 and 3") unb
 | DAST against a URL | sends attack traffic; only localhost or staging the user names |
 | Running the project's own code (install, build, tests, dev server) | can execute untrusted code |
 | Editing project files: applying fixes, adding CI, agent rules, `SECURITY-AUDIT.md` | changes their code; show the diff or file list first |
+
+Starting the [live tracker](#live-progress-tracker) on `127.0.0.1` is a machine change too, but choosing an audit
+mode (quick check, full audit, follow-up, DAST) counts as the yes for it: start it and say so in one line
+("Starting local tracker on 127.0.0.1"). Skip it when the user says `--no-tracker`, "no dashboard" or "headless",
+in CI, or when `SECURITY_SKILL_NO_TRACKER=1` is set.
 
 If the user does not answer a gate, take its safe default (skip it) and keep going with everything else; list what
 was skipped under "Not covered". A yes covers that gate for the rest of the conversation: do not ask again for the
@@ -144,7 +150,8 @@ once at the end.
 
 ### Quick check (about 2 minutes, static only)
 
-1. **Pick the scope** without asking:
+1. **Start the tracker** (`--mode quick`, see [Live progress tracker](#live-progress-tracker)) and **pick the
+   scope** without asking:
    - a PR or "my changes" → `--changed origin/main` (or the PR's base branch; `--changed` alone = uncommitted work)
    - named files or folders → `--paths <path> [<path> ...]`
    - otherwise → the whole repo
@@ -249,14 +256,70 @@ re-run the whole audit. Run only the slice the user named, inside the scope alre
 | "retest", "did that fix it?" | the original evidence for each named finding, and say `Fixed`, `Partly fixed` or `Still open` with `file:line` |
 | "scan the running app" | Step 5 only, against the URL already authorized |
 
+Keep posting to the same tracker session (`audit_tracker_cli.py start --mode follow-up` resumes it, even after
+finalize): re-rate the controls and set retested findings to `fixed` or `open`, then finalize again with the new
+verdict.
+
 Ask a question only if the new request leaves the confirmed scope or reaches a gate not yet confirmed (a new repo,
 a new URL to scan, new tools to install, or anything that sends data off the machine). Update the existing
 register's statuses instead of starting a new report, run the follow-up checks for what changed, and end with
 **Next checks**.
 
-## Progress tracker
+## Live progress tracker
 
-Show this at each step and update it as you go:
+Every audit mode (quick check, full audit, follow-up, DAST) has a live board: a small server bundled with this
+skill, bound to `127.0.0.1`, that shows the six steps as Done / In progress / Remaining / Skipped, the gates, the
+19 control columns of the tracking sheet, the findings feed, and a **Generate PDF** button. You are its only
+writer; the browser is read-only. Do not start it for the menu or for repo intake (menu 1), which stay read-only
+and fast, unless the user asks.
+
+**Start it once per audit, as the first command of the mode**, on the project folder:
+
+```bash
+python "$SKILL_DIR/scripts/audit_tracker_cli.py" start --project . --mode full    # quick | full | follow-up | dast
+```
+
+It prints `TRACKER_URL=http://127.0.0.1:8765/s/<session_id>`. Give that URL to the user in your first reply of the
+mode ("Live progress: <url>"). If a tracker already runs for this project it is reused (same port, same session);
+`--new-session` starts a fresh board for a new full audit after a finalized one. State lives in
+`.security-skill/tracker/` in the project, which gets its own `.gitignore`; the write key stays in
+`session.env` there and never appears in the URL, in chat or in events.
+
+**Post an update after every unit of work**, not in a batch at the end:
+
+```bash
+T="$SKILL_DIR/scripts/tracker_emit.py"
+python "$T" step     --id 3 --status running --note "gitleaks + loophole_scanner"     # pending|running|done|skipped
+python "$T" gate     --id dast_url --status declined --note "no staging URL"          # tools_install|network_sca|dast_url|code_edits
+python "$T" finding  --id F-1 --severity High --title "JWT signed with a constant secret" --status open \
+                     --where src/auth.ts:42 --control session_jwt --reason "HS256 key in source"
+python "$T" control  --id session_jwt --value High --findings F-1 --reason "weak signing key"
+python "$T" scan     --tool osv-scanner --summary "3 lockfiles, 2 reachable, 5 dev-only"
+python "$T" finalize --verdict "Not approved" --report SECURITY-AUDIT.md   # Approved | Approved with accepted risks
+```
+
+Findings are upserted by id, so re-posting `F-1` with `--status fixed` or `dismissed` updates it. Control values
+are `Critical | High | Medium | Low | Fixed | Pending review | N/A`; the board shows the worst open severity among
+a control's linked findings, and `Fixed` once they are all closed. The 19 controls, in sheet order:
+Security Rules, Authentication, Session / JWT, Access Control, Input Validation, Injection, XSS / Output Encoding,
+Secrets Management, API Keys, Data Storage, Transport / TLS, Security Headers, CORS / CSRF, Rate Limiting,
+File Uploads, Dependencies, Server / Cloud Functions, Logging & Monitoring, Error Handling (ids in
+[report-format.md](./references/report-format.md#4-live-tracker-session)). Use `--id` or the label.
+
+```text
+Tracker contract
+- Start once per audit mode on the project folder; print TRACKER_URL to the user.
+- Emit step when a Step 1-6 status changes, gate when the user answers a gate.
+- Emit control when a sheet control is rated or re-rated.
+- Emit finding when a finding is confirmed, fixed, downgraded or dismissed (with the reason).
+- Emit scan after each tool run, with what it covered.
+- Never put secrets in events; mask like chat (the tracker masks again, but do not rely on it).
+- Finalize before saying the audit is complete; then offer the PDF (the Generate PDF button on the board).
+- Never email, upload or attach the PDF anywhere; it stays on the user's machine.
+```
+
+If the user opts out (`--no-tracker`, CI, `SECURITY_SKILL_NO_TRACKER=1`), skip `start` and show this checklist in
+chat instead, updated at each step; `tracker_emit.py` is a silent no-op without a session:
 
 ```markdown
 ### Security audit progress
@@ -267,6 +330,10 @@ Show this at each step and update it as you go:
 - [ ] 5. Dynamic testing (DAST): needs permission
 - [ ] 6. Deep review & findings register
 ```
+
+`python "$SKILL_DIR/scripts/audit_tracker_cli.py" status` shows whether it runs; `stop` ends the server (the
+session stays on disk and `start` resumes it). The PDF uses a built-in plain layout with no installs; the styled
+layout needs `pip install -r "$SKILL_DIR/scripts/requirements-tracker.txt"`, which is a tools-install gate.
 
 ---
 
@@ -295,6 +362,7 @@ the same message, ask for the gates this audit needs, as one numbered list (see
 - Any areas of special concern (auth, payments, AI tool calls, multi-tenancy)?
 
 If the user does not answer, continue in static-only mode without installing anything or using the network.
+Post each answer (or the default you took) to the tracker as a `gate` update.
 
 ## Step 2: Tool preflight
 
@@ -389,7 +457,8 @@ python "$SKILL_DIR/scripts/zap_web_scan.py" --target <url>/openapi.json --mode a
 python "$SKILL_DIR/scripts/zap_web_scan.py" --target <url> --mode full --confirm-authorized       # active attacks
 ```
 
-Otherwise mark the step `SKIPPED (static-only)` and move on.
+Otherwise mark the step `SKIPPED (static-only)` (`tracker_emit.py step --id 5 --status skipped --note "no URL"`)
+and move on.
 
 **Dev server vs production hosting.** A local dev server (`flutter run -d chrome`, `vite`, `next dev`,
 `ng serve`, `webpack-dev-server`) does not serve production headers. Missing CSP, `X-Frame-Options` /
@@ -443,8 +512,10 @@ report each:
    NAT): calls from unlisted IPs are rejected and the feature breaks.
 
 Before you deliver the register, run the [follow-up checks](#follow-up-checks-never-stop-at-one-finding) for every
-Critical and High, and end with **Next checks**.
+Critical and High, make sure every finding and control is on the tracker, run `tracker_emit.py finalize` with
+the verdict, and end with **Next checks**.
 
-Offer, once, to write the register to a file (`SECURITY-AUDIT.md`), export SARIF for GitHub code scanning
+Offer, once, to download the PDF from the tracker (Generate PDF), write the register to a file
+(`SECURITY-AUDIT.md`, then finalize again with `--report SECURITY-AUDIT.md`), export SARIF for GitHub code scanning
 (`--format sarif --output results.sarif`), or apply fixes for the top findings. If `secure_start.py` reports
 missing guard rails (CI gate, agent rules, threat model), offer to add them too, so the same issues do not return.

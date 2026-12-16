@@ -38,10 +38,23 @@ You don't need to name the skill: these phrases trigger it. In Claude Code you c
 
 | Prompt | What happens |
 |:---|:---|
-| `Audit this project for security issues` | All 6 steps with a progress tracker; asks up to 3 scoping questions first |
+| `Audit this project for security issues` | All 6 steps with the live tracker dashboard; asks its gate questions in one message |
 | `Full OWASP audit, static only, don't install anything` | Skips installs and DAST, still does SCA with tools already present |
 | `Audit this repo and write the findings to SECURITY-AUDIT.md` | Same, plus the report saved in the format of `references/report-format.md` |
 | `Security review focused on payments and multi-tenancy` | Prioritises business-logic, race-condition and access-control modules |
+
+## Live tracker and PDF
+
+| Prompt | What happens |
+|:---|:---|
+| `Audit this project` (any audit mode) | Starts the local tracker and gives you its link (`http://127.0.0.1:8765/s/...`) in the first reply |
+| `Open the tracker` / `What's the tracker link?` | `audit_tracker_cli.py start` again: reuses the running board and prints the same link |
+| `Generate the PDF` | Finalizes the session if the register is done, then points you to **Generate PDF** on the board (saved under `.security-skill/tracker/`) |
+| `Copy the sheet row` | The 19 control values, tab-separated, ready to paste into your tracking sheet |
+| `Resume the audit session` / `Retest F-3` | `start --mode follow-up` resumes the same board; retested findings flip to Fixed or stay Open |
+| `Start a fresh audit board` | `start --new-session` |
+| `Stop the tracker` | `audit_tracker_cli.py stop` (the session stays on disk) |
+| `Full audit, headless, --no-tracker` | No server; progress checklist in chat instead (also `SECURITY_SKILL_NO_TRACKER=1` in CI) |
 
 ## Focused reviews
 

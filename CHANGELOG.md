@@ -9,7 +9,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   full audit, follow-up, DAST) starts a small local dashboard and prints `TRACKER_URL=http://127.0.0.1:8765/s/<id>`.
   Developers and testers open the link and see the six steps as Done / In progress / Remaining / Skipped, the
   confirmation gates, the 19 sheet controls (Security Rules ... Error Handling; worst open severity wins) and a
-  findings feed, updated over Server-Sent Events about a second after the agent posts. Stdlib only. A running
+  findings feed in a clean light layout, updated over Server-Sent Events about a second after the agent posts. Stdlib only. A running
   tracker is reused per project; `stop` keeps the session and `start` resumes it.
 - `scripts/tracker_emit.py`: one command per update (`step`, `gate`, `control`, `finding`, `scan`, `mode`,
   `finalize`); findings are upserted by id. Saves to disk when the server is down; silent no-op without a session.

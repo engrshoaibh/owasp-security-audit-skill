@@ -2,6 +2,17 @@
 
 All notable changes to this project are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.1] - 2026-12-16
+
+### Changed
+- The tracker's 19 controls now use the exact headers of the team's "Apps Security" sheet (columns D to V):
+  Security Rules, Storage Access, API Keys, Authentication & MFA, Access Control (Roles / IDOR), Session & JWT
+  Handling, Input Validation (SQLi / XSS / Injection), CSRF Protection, Security Headers (CSP, HSTS, X-Frame),
+  HTTPS / TLS Config, CORS Policy, Rate Limiting & Brute Force, Secrets in Env (no .env / keys in frontend),
+  Password Hashing & Crypto, File Upload Security, SSRF Protection, Security Misconfig (debug mode, default
+  creds), Dependency Vulnerabilities (npm audit), Error Handling, Logging & Monitoring. **Copy sheet row** pastes
+  straight into the sheet. A control can also be named by its short form ("Access Control").
+
 ## [0.4.0] - 2026-12-16
 
 ### Added
@@ -132,6 +143,7 @@ OWASP ZAP engine for DAST.
 - Apache-2.0 license (now detected by GitHub), CONTRIBUTING guide, security policy, OpenSSF Scorecard,
   SHA-pinned actions and a dependency-free CI with a self-scan gate.
 
+[0.4.1]: https://github.com/engrshoaibh/owasp-security-audit-skill/releases/tag/v0.4.1
 [0.4.0]: https://github.com/engrshoaibh/owasp-security-audit-skill/releases/tag/v0.4.0
 [0.3.0]: https://github.com/engrshoaibh/owasp-security-audit-skill/releases/tag/v0.3.0
 [0.2.0]: https://github.com/engrshoaibh/owasp-security-audit-skill/releases/tag/v0.2.0

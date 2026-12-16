@@ -31,7 +31,7 @@ jobs:
 
       - name: Syntax & Compilation check
         run: |
-          python -m py_compile scripts/loophole_scanner.py scripts/setup_tools.py scripts/zap_web_scan.py scripts/secure_start.py scripts/repo_intake.py
+          python -m py_compile scripts/loophole_scanner.py scripts/setup_tools.py scripts/zap_web_scan.py scripts/secure_start.py scripts/repo_intake.py scripts/audit_tracker_cli.py scripts/tracker_emit.py scripts/audit_tracker/*.py
 
       - name: Test Tool Preflight Check
         run: |
@@ -70,6 +70,16 @@ jobs:
         run: |
           python scripts/repo_intake.py --help
           python scripts/repo_intake.py --target . --fail-on high
+
+      - name: Audit tracker CLI (start, emit, PDF, stop)
+        run: |
+          mkdir -p /tmp/tracker-demo
+          python scripts/audit_tracker_cli.py start --project /tmp/tracker-demo --mode quick | tee /tmp/tracker.txt
+          python scripts/tracker_emit.py --project /tmp/tracker-demo step --id 1 --status done
+          URL=$(sed -n 's/^TRACKER_URL=//p' /tmp/tracker.txt)
+          curl -sf "${URL/\/s\//\/api\/s\/}/pdf" -o /tmp/tracker.pdf && head -c 5 /tmp/tracker.pdf | grep -q '%PDF-'
+          python scripts/audit_tracker_cli.py stop --project /tmp/tracker-demo
+          SECURITY_SKILL_NO_TRACKER=1 python scripts/audit_tracker_cli.py start --project . | grep -q 'TRACKER=disabled'
 
       - name: Test ZAP Web Scan CLI
         run: |

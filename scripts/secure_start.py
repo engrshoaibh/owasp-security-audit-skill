@@ -230,6 +230,14 @@ def run_checks(root: Path, agents: list[str] | None = None) -> tuple[set[str], l
                             f"Not ignored: {', '.join(missing)}" if missing else "Secrets and key files are ignored.",
                             f"Add {', '.join(missing)} to .gitignore." if missing else "", refs=[ref + " 0.3.1"]))
 
+    # Local audit state (tracker sessions, write keys, PDFs) lives in .security-skill/ and is never committed.
+    skill_ignored = ignored(pats, ".security-skill") or (root / ".security-skill" / ".gitignore").is_file()
+    checks.append(Check("SS-15", "Audit tracker state ignored", "pass" if skill_ignored else "missing", False,
+                        ".security-skill/ is ignored." if skill_ignored
+                        else ".security-skill/ (tracker sessions, write keys, reports) is not in .gitignore.",
+                        "" if skill_ignored else "Add `.security-skill/` to .gitignore.", dest=".gitignore",
+                        refs=[ref + " 0.3.1"]))
+
     hook_files = [root / ".pre-commit-config.yaml", root / "lefthook.yml", root / ".lefthook.yml",
                   root / ".husky" / "pre-commit", root / ".git" / "hooks" / "pre-commit"]
     hook = any_text(hook_files, SECRET_HOOK_HINT)
@@ -380,6 +388,14 @@ def write_templates(root: Path, checks: list[Check], stack: set[str]) -> list[st
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_text(t["header"] + body, encoding="utf-8")
                 written.append(c.dest)
+            continue
+        if c.check_id == "SS-15":  # append one ignore line; never rewrites the team's .gitignore
+            existing = read(dest)
+            sep = "" if not existing or existing.endswith("\n") else "\n"
+            with dest.open("a", encoding="utf-8") as fh:
+                fh.write(f"{sep}\n# OWASP security skill: local audit state (tracker, write keys, reports)\n"
+                         ".security-skill/\n")
+            written.append(".gitignore (.security-skill/ added)")
             continue
         if not c.template or dest.exists():
             continue

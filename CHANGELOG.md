@@ -2,6 +2,34 @@
 
 All notable changes to this project are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-16
+
+### Added
+- **Live audit tracker** (`scripts/audit_tracker/`, `scripts/audit_tracker_cli.py`): every audit mode (quick check,
+  full audit, follow-up, DAST) starts a small local dashboard and prints `TRACKER_URL=http://127.0.0.1:8765/s/<id>`.
+  Developers and testers open the link and see the six steps as Done / In progress / Remaining / Skipped, the
+  confirmation gates, the 19 sheet controls (Security Rules ... Error Handling; worst open severity wins) and a
+  findings feed, updated over Server-Sent Events about a second after the agent posts. Stdlib only. A running
+  tracker is reused per project; `stop` keeps the session and `start` resumes it.
+- `scripts/tracker_emit.py`: one command per update (`step`, `gate`, `control`, `finding`, `scan`, `mode`,
+  `finalize`); findings are upserted by id. Saves to disk when the server is down; silent no-op without a session.
+- **PDF export**: **Generate PDF** on the board (`/api/s/<id>/pdf`) renders verdict, counts, pipeline, controls,
+  findings Critical → Low, dismissed, scans run and not covered. Built-in plain PDF with no installs; styled
+  layout with the optional `scripts/requirements-tracker.txt` (xhtml2pdf, or WeasyPrint if installed). Print
+  view at `/api/s/<id>/report`. **Copy sheet row** gives the 19 control values tab-separated.
+- SKILL.md **Live progress tracker** section with the tracker contract (start once, emit after every unit of
+  work, never put secrets in events, finalize before claiming done, offer the PDF, never upload it), and
+  `--no-tracker` / `SECURITY_SKILL_NO_TRACKER=1` for headless and CI runs.
+- `references/report-format.md` section 4: tracker files, event schema, sheet-row contract (19 labelled
+  columns, `--controls` for other sheets) and PDF sections.
+- `secure_start.py` check `SS-15`: `.security-skill/` must be git-ignored; `--write` appends that one line.
+
+### Security
+- The tracker binds `127.0.0.1` only (`--allow-lan` to opt in), checks the `Host` header (DNS rebinding), and
+  accepts writes only with `X-Tracker-Write-Key`, which lives in `.security-skill/tracker/session.env` (mode
+  0600) and never in the URL or the browser. Strict CSP, `no-referrer`, `no-store`. Secret-looking strings are
+  masked when events arrive and again in the PDF. `.security-skill/` writes its own `.gitignore`.
+
 ## [0.3.0] - 2026-12-09
 
 ### Added
@@ -103,6 +131,7 @@ OWASP ZAP engine for DAST.
 - Apache-2.0 license (now detected by GitHub), CONTRIBUTING guide, security policy, OpenSSF Scorecard,
   SHA-pinned actions and a dependency-free CI with a self-scan gate.
 
+[0.4.0]: https://github.com/engrshoaibh/owasp-security-audit-skill/releases/tag/v0.4.0
 [0.3.0]: https://github.com/engrshoaibh/owasp-security-audit-skill/releases/tag/v0.3.0
 [0.2.0]: https://github.com/engrshoaibh/owasp-security-audit-skill/releases/tag/v0.2.0
 [0.1.0]: https://github.com/engrshoaibh/owasp-security-audit-skill/releases/tag/v0.1.0

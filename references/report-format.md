@@ -148,3 +148,74 @@ Not covered: dependency CVEs, dynamic testing. Ask for a full audit to include t
 Next checks: 1. same missing owner filter in `invoices.ts:58` and `receipts.ts:22`: fix all three · 2. dependency scan.
 Reply 1, 2 or "all".
 ```
+
+## 4. Live tracker session
+
+`scripts/audit_tracker_cli.py start` creates one session per audit in `<project>/.security-skill/tracker/`
+(git-ignored by its own `.gitignore`). The agent appends events with `scripts/tracker_emit.py`; the dashboard,
+sheet row and PDF are all derived from them.
+
+| File | Contents |
+|:---|:---|
+| `<session_id>.json` | `base` snapshot, append-only `events` log, current `snapshot` |
+| `current.json` | active session id, server host / port / pid, dashboard URL (no secrets) |
+| `session.env` | `TRACKER_WRITE_KEY` for the active session (mode 0600; never served, never in the URL) |
+| `<session_id>-report.pdf` | the last PDF export |
+
+Events (`POST /api/s/<id>/events` with header `X-Tracker-Write-Key`; one object or a list of up to 100):
+
+| Type | `data` fields |
+|:---|:---|
+| `session.started` | `mode` (`quick` / `full` / `follow-up` / `dast`), `branch`, `commit` |
+| `step.updated` | `id` (`1`–`6`), `status` (`pending` / `running` / `done` / `skipped`), `note` |
+| `gate.updated` | `id` (`tools_install` / `network_sca` / `dast_url` / `code_edits`), `status` (`pending` / `approved` / `declined` / `done`), `note` |
+| `control.updated` | `id` (id or label), `value`, `finding_ids` (list), `reason` |
+| `finding.upserted` | `id` (`F-1`...), `severity`, `title`, `status` (`open` / `fixed` / `dismissed` / `needs_review`), `where`, `evidence`, `fix`, `reason`, `rule_id`, `owasp`, `cwe`, `confidence`, `control` |
+| `scan.recorded` | `tool`, `summary` (one row per tool; a re-run replaces it) |
+| `session.finalized` | `verdict` (`Not approved` / `Approved with accepted risks` / `Approved`), `report_path` (also `POST /api/s/<id>/finalize`) |
+
+Rules: findings are upserted by `id`; text is cut to one line and secret-looking strings are masked on arrival;
+after `session.finalized` the steps and gates are frozen (HTTP 409) but findings, controls and the verdict can
+still change for follow-up retests. Read endpoints: `GET /s/<id>` (dashboard), `/api/s/<id>` (snapshot JSON),
+`/api/s/<id>/events` (Server-Sent Events, one `snapshot` event per change), `/api/s/<id>/sheet-row`
+(`?header=1` adds the label row), `/api/s/<id>/report` (print HTML) and `/api/s/<id>/pdf`.
+
+### Sheet row contract
+
+`/api/s/<id>/sheet-row` and the **Copy sheet row** button return the controls' effective values, tab-separated,
+in this order (19 columns). Each value is one of `Critical | High | Medium | Low | Fixed | Pending review | N/A`.
+The effective value is the worst severity among the control's open linked findings (or its own rating, if
+worse); `Fixed` once every linked finding is closed and at least one was fixed; otherwise the rating the agent set.
+
+| # | Label | Id |
+|---:|:---|:---|
+| 1 | Security Rules | `security_rules` |
+| 2 | Authentication | `authentication` |
+| 3 | Session / JWT | `session_jwt` |
+| 4 | Access Control | `access_control` |
+| 5 | Input Validation | `input_validation` |
+| 6 | Injection | `injection` |
+| 7 | XSS / Output Encoding | `xss_output` |
+| 8 | Secrets Management | `secrets` |
+| 9 | API Keys | `api_keys` |
+| 10 | Data Storage | `data_storage` |
+| 11 | Transport / TLS | `transport_tls` |
+| 12 | Security Headers | `security_headers` |
+| 13 | CORS / CSRF | `cors_csrf` |
+| 14 | Rate Limiting | `rate_limiting` |
+| 15 | File Uploads | `file_uploads` |
+| 16 | Dependencies | `dependencies` |
+| 17 | Server / Cloud Functions | `server_functions` |
+| 18 | Logging & Monitoring | `logging_monitoring` |
+| 19 | Error Handling | `error_handling` |
+
+A team whose sheet uses other columns passes them at start: `start --controls controls.json`, where the file is a
+JSON list of labels (`["Security Rules", ...]`) or `[{"id": "...", "label": "..."}]` entries, in sheet order.
+
+### PDF sections
+
+The PDF follows the human report template above: title and scope line (branch, commit, mode, dates), verdict,
+summary counts, audit pipeline, controls table, findings Critical → Low (where, category, CWE, rule, evidence,
+reason, fix), downgraded or dismissed, scans run, and not covered (skipped or unfinished steps, declined gates).
+Secrets are masked again at render time. The PDF is written to `.security-skill/tracker/<id>-report.pdf` and
+downloaded from the board; it is never sent anywhere.

@@ -301,9 +301,11 @@ python "$T" finalize --verdict "Not approved" --report SECURITY-AUDIT.md   # App
 Findings are upserted by id, so re-posting `F-1` with `--status fixed` or `dismissed` updates it. Control values
 are `Critical | High | Medium | Low | Fixed | Pending review | N/A`; the board shows the worst open severity among
 a control's linked findings, and `Fixed` once they are all closed. The 19 controls, in sheet order:
-Security Rules, Authentication, Session / JWT, Access Control, Input Validation, Injection, XSS / Output Encoding,
-Secrets Management, API Keys, Data Storage, Transport / TLS, Security Headers, CORS / CSRF, Rate Limiting,
-File Uploads, Dependencies, Server / Cloud Functions, Logging & Monitoring, Error Handling (ids in
+Security Rules; Storage Access; API Keys; Authentication & MFA; Access Control (Roles / IDOR); Session & JWT
+Handling; Input Validation (SQLi / XSS / Injection); CSRF Protection; Security Headers (CSP, HSTS, X-Frame); HTTPS /
+TLS Config; CORS Policy; Rate Limiting & Brute Force; Secrets in Env (no .env / keys in frontend); Password Hashing
+& Crypto; File Upload Security; SSRF Protection; Security Misconfig (debug mode, default creds); Dependency
+Vulnerabilities (npm audit); Error Handling, Logging & Monitoring (ids in
 [report-format.md](./references/report-format.md#4-live-tracker-session)). Use `--id` or the label.
 
 ```text

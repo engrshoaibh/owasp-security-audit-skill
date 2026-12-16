@@ -183,31 +183,31 @@ still change for follow-up retests. Read endpoints: `GET /s/<id>` (dashboard), `
 ### Sheet row contract
 
 `/api/s/<id>/sheet-row` and the **Copy sheet row** button return the controls' effective values, tab-separated,
-in this order (19 columns). Each value is one of `Critical | High | Medium | Low | Fixed | Pending review | N/A`.
+in this order (19 columns, the same as columns D to V of the team's "Apps Security" sheet). Each value is one of `Critical | High | Medium | Low | Fixed | Pending review | N/A`.
 The effective value is the worst severity among the control's open linked findings (or its own rating, if
 worse); `Fixed` once every linked finding is closed and at least one was fixed; otherwise the rating the agent set.
 
 | # | Label | Id |
 |---:|:---|:---|
 | 1 | Security Rules | `security_rules` |
-| 2 | Authentication | `authentication` |
-| 3 | Session / JWT | `session_jwt` |
-| 4 | Access Control | `access_control` |
-| 5 | Input Validation | `input_validation` |
-| 6 | Injection | `injection` |
-| 7 | XSS / Output Encoding | `xss_output` |
-| 8 | Secrets Management | `secrets` |
-| 9 | API Keys | `api_keys` |
-| 10 | Data Storage | `data_storage` |
-| 11 | Transport / TLS | `transport_tls` |
-| 12 | Security Headers | `security_headers` |
-| 13 | CORS / CSRF | `cors_csrf` |
-| 14 | Rate Limiting | `rate_limiting` |
-| 15 | File Uploads | `file_uploads` |
-| 16 | Dependencies | `dependencies` |
-| 17 | Server / Cloud Functions | `server_functions` |
-| 18 | Logging & Monitoring | `logging_monitoring` |
-| 19 | Error Handling | `error_handling` |
+| 2 | Storage Access | `storage_access` |
+| 3 | API Keys | `api_keys` |
+| 4 | Authentication & MFA | `authentication` |
+| 5 | Access Control (Roles / IDOR) | `access_control` |
+| 6 | Session & JWT Handling | `session_jwt` |
+| 7 | Input Validation (SQLi / XSS / Injection) | `input_validation` |
+| 8 | CSRF Protection | `csrf` |
+| 9 | Security Headers (CSP, HSTS, X-Frame) | `security_headers` |
+| 10 | HTTPS / TLS Config | `transport_tls` |
+| 11 | CORS Policy | `cors` |
+| 12 | Rate Limiting & Brute Force | `rate_limiting` |
+| 13 | Secrets in Env (no .env / keys in frontend) | `secrets` |
+| 14 | Password Hashing & Crypto | `crypto` |
+| 15 | File Upload Security | `file_uploads` |
+| 16 | SSRF Protection | `ssrf` |
+| 17 | Security Misconfig (debug mode, default creds) | `misconfig` |
+| 18 | Dependency Vulnerabilities (npm audit) | `dependencies` |
+| 19 | Error Handling, Logging & Monitoring | `error_logging` |
 
 A team whose sheet uses other columns passes them at start: `start --controls controls.json`, where the file is a
 JSON list of labels (`["Security Rules", ...]`) or `[{"id": "...", "label": "..."}]` entries, in sheet order.

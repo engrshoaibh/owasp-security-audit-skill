@@ -8,9 +8,10 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - **Live audit tracker** (`scripts/audit_tracker/`, `scripts/audit_tracker_cli.py`): every audit mode (quick check,
   full audit, follow-up, DAST) starts a small local dashboard and prints `TRACKER_URL=http://127.0.0.1:8765/s/<id>`.
   Developers and testers open the link and see the six steps as Done / In progress / Remaining / Skipped, the
-  confirmation gates, the 19 sheet controls (Security Rules ... Error Handling; worst open severity wins) and a
-  findings feed in a clean light layout, updated over Server-Sent Events about a second after the agent posts. Stdlib only. A running
-  tracker is reused per project; `stop` keeps the session and `start` resumes it.
+  confirmation gates, the 19 sheet controls (columns D to V of the Apps Security sheet, Security Rules ... Error
+  Handling, Logging & Monitoring; worst open severity wins) and a findings feed in a clean light layout, updated
+  over Server-Sent Events about a second after the agent posts. Stdlib only. A running tracker is reused per
+  project; `stop` keeps the session and `start` resumes it.
 - `scripts/tracker_emit.py`: one command per update (`step`, `gate`, `control`, `finding`, `scan`, `mode`,
   `finalize`); findings are upserted by id. Saves to disk when the server is down; silent no-op without a session.
 - **PDF export**: **Generate PDF** on the board (`/api/s/<id>/pdf`) renders verdict, counts, pipeline, controls,

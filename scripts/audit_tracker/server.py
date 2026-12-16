@@ -25,7 +25,10 @@ from . import pdf_export, schema
 from .store import Store
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
-STATIC_FILES = {"app.js": "text/javascript; charset=utf-8", "styles.css": "text/css; charset=utf-8"}
+# The dashboard's static files, read once at import: request paths only pick an entry, never build a path.
+STATIC_FILES = {name: ((STATIC_DIR / name).read_bytes(), ctype) for name, ctype in (
+    ("app.js", "text/javascript; charset=utf-8"), ("styles.css", "text/css; charset=utf-8"))}
+INDEX_HTML = (STATIC_DIR / "index.html").read_bytes()
 MAX_BODY = 64 * 1024
 KEEPALIVE_SECONDS = 15
 
@@ -187,10 +190,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/healthz":
             return self._json(200, {"ok": True, "app": "owasp-audit-tracker", "project": str(store.project)})
         if path.startswith("/static/"):
-            name = path[len("/static/"):]
-            if name not in STATIC_FILES:
+            entry = STATIC_FILES.get(path[len("/static/"):])
+            if entry is None:
                 return self._error(404, "not found")
-            return self._send(200, (STATIC_DIR / name).read_bytes(), STATIC_FILES[name])
+            return self._send(200, entry[0], entry[1])
         if not sid:
             return self._error(404, "not found")
         if not self._session_or_404(sid):
@@ -199,7 +202,7 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/s/"):
             if rest:
                 return self._error(404, "not found")
-            return self._send(200, (STATIC_DIR / "index.html").read_bytes(), "text/html; charset=utf-8")
+            return self._send(200, INDEX_HTML, "text/html; charset=utf-8")
         snap = store.snapshot(sid)
         if rest == "":
             return self._json(200, schema.public_view(snap))

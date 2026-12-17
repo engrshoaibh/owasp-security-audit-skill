@@ -17,6 +17,7 @@ Comment on one before you start so two people do not work on the same thing.
 | `scripts/loophole_scanner.py` | Standard-library static scanner. Rules are the `RULES` list near the top. |
 | `scripts/setup_tools.py` | Preflight check and installer for optional scanners (gitleaks, semgrep, trivy, ...). |
 | `scripts/zap_web_scan.py` | Auto-managed OWASP ZAP daemon for DAST. |
+| `scripts/zap_proxy_crawl.py` | Playwright crawl through a user-started ZAP proxy (optional `requirements-crawl.txt`). Never starts an active scan. |
 | `tests/` | `unittest` tests. No third-party test dependencies. |
 | `examples/` | Prompts, a sample report and an intentionally vulnerable demo app. |
 

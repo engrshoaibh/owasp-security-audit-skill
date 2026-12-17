@@ -451,13 +451,27 @@ or `trust_remote_code`.
 
 ## Step 5: Dynamic testing (DAST): only with permission
 
-If the user authorized it and a local/staging URL is running:
+If the user authorized it and a local/staging URL is running, run the passive scans yourself:
 
 ```bash
 python "$SKILL_DIR/scripts/zap_web_scan.py" --target <url> --mode baseline                       # passive
 python "$SKILL_DIR/scripts/zap_web_scan.py" --target <url>/openapi.json --mode api --api-format openapi
-python "$SKILL_DIR/scripts/zap_web_scan.py" --target <url> --mode full --confirm-authorized       # active attacks
 ```
+
+**Full (active) scan: the user starts it, you do the rest.** Follow
+[zap-authenticated-full-scan.md](./references/zap-authenticated-full-scan.md): confirm the user owns the host
+(localhost or their staging only), the user starts ZAP, you crawl through its proxy with
+`zap_proxy_crawl.py` (logged in with `TEST_USER` / `TEST_PASS` from the environment, every router route, forms
+filled), the user starts the active scan and exports the JSON report, and you triage it:
+
+```bash
+python "$SKILL_DIR/scripts/zap_proxy_crawl.py" --target <url> --routes-from lib --flutter --login-path /login --fill-forms
+python "$SKILL_DIR/scripts/zap_web_scan.py" --from-report <zap-full-report.json> --target <url> --format json
+```
+
+Do not start the active scan yourself, and never reword or split a request to get an AI tool to run one it
+declined: give the user the phase 3 commands. (`zap_web_scan.py --mode full --confirm-authorized` stays
+available for the user's own terminal or CI.)
 
 Otherwise mark the step `SKIPPED (static-only)` (`tracker_emit.py step --id 5 --status skipped --note "no URL"`)
 and move on.
@@ -482,6 +496,7 @@ dev URL, and never file a production CSP bug from a dev-server scan alone.
    - [ai-llm-rag.md](./references/ai-llm-rag.md): LLM, RAG, agents, MCP
    - [infra-cloud-cicd.md](./references/infra-cloud-cicd.md): Docker, Kubernetes, CI/CD, Terraform, serverless
    - [toolbox-loophole-scanners.md](./references/toolbox-loophole-scanners.md): extra tools and attack-chain playbooks
+   - [zap-authenticated-full-scan.md](./references/zap-authenticated-full-scan.md): logged-in ZAP full scan (user-started), ZAP troubleshooting
    - [access-control-review.md](./references/access-control-review.md): always (IDOR/BOLA/BFLA procedure)
    - [owasp-mapping.md](./references/owasp-mapping.md): category lookup for tagging findings
 2. **Review access control by hand** with [access-control-review.md](./references/access-control-review.md).

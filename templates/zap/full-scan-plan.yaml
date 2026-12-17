@@ -1,0 +1,56 @@
+# ZAP Automation Framework plan: unauthenticated full scan, run by the USER (not the agent).
+# Only for an app you own, on localhost or your own staging host.
+#
+# Windows (no Docker), from the ZAP install folder, for example C:\Program Files\ZAP\Zed Attack Proxy:
+#   .\zap.bat -cmd -autorun C:\zap\full-scan-plan.yaml -config mode=standard
+# Linux / macOS:
+#   ./zap.sh -cmd -autorun ~/zap/full-scan-plan.yaml -config mode=standard
+#
+# Edit the three values marked EDIT. Reports land in reportDir as zap-full-report.json and .html.
+# For a logged-in scan use active-scan-after-crawl.yaml instead (see references/zap-authenticated-full-scan.md).
+
+env:
+  contexts:
+    - name: "my-app"
+      urls:
+        - "http://127.0.0.1:8690"            # EDIT: your app's base URL
+      includePaths:
+        - "http://127.0.0.1:8690.*"          # EDIT: same origin; only hosts you own
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+
+jobs:
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 10
+  - type: spider
+    parameters:
+      context: "my-app"
+      maxDuration: 5                         # minutes
+  - type: spiderAjax                         # real browser; finds JS-built links. Flutter canvas apps expose few.
+    parameters:
+      context: "my-app"
+      maxDuration: 5
+      browserId: "firefox-headless"          # or chrome-headless
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 10
+  - type: activeScan
+    parameters:
+      context: "my-app"
+      maxScanDurationInMins: 60
+      maxRuleDurationInMins: 5
+  - type: report
+    parameters:
+      template: "traditional-json"
+      reportDir: "C:/zap-reports"            # EDIT: any folder you can write; forward slashes work on Windows
+      reportFile: "zap-full-report"
+      reportTitle: "ZAP full scan"
+  - type: report
+    parameters:
+      template: "traditional-html"
+      reportDir: "C:/zap-reports"
+      reportFile: "zap-full-report"
+      reportTitle: "ZAP full scan"

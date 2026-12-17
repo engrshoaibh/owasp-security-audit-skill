@@ -122,6 +122,18 @@ class CrawlerSafety(unittest.TestCase):
                 self.assertEqual(crawl.load_credentials(Path(tmp) / "missing.env", "TEST_USER", "TEST_PASS")[2],
                                  "environment")
 
+    def test_tunnel_programs_are_detected(self):
+        for name in ("ssh", "ssh.exe", "kubectl", "kubectl.exe", "socat", "cloudflared"):
+            self.assertTrue(crawl.is_tunnel(name), name)
+        for name in (None, "python3", "dart.exe", "node", "flutter_tester"):
+            self.assertFalse(crawl.is_tunnel(name), name)
+
+    def test_tunnelled_localhost_needs_confirm_owned(self):
+        with mock.patch.object(crawl, "listener_process", return_value="ssh"), \
+                mock.patch.object(sys, "argv", ["zap_proxy_crawl.py", "--target", "http://127.0.0.1:8690"]), \
+                mock.patch.object(crawl, "preflight", side_effect=AssertionError("must stop before preflight")):
+            self.assertEqual(crawl.main(), 2)
+
     def test_refuses_remote_target_before_touching_network(self):
         proc = subprocess.run([sys.executable, str(ROOT / "scripts" / "zap_proxy_crawl.py"), "--target",
                                "https://example.com"], capture_output=True, text=True)

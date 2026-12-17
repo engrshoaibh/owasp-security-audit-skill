@@ -41,8 +41,10 @@ python "$SKILL_DIR/scripts/loophole_scanner.py" --target . --format json
    running `--install`. If the user declines, continue with the built-in scanner and whatever is already installed.
 4. **Ask before anything that sends data off the machine**: TruffleHog secret verification
    (`--allow-network-verify`), Semgrep registry rules, NVD downloads, or any DAST scan.
-5. **Active DAST only against localhost or a staging URL the user names**, with explicit authorization.
-   Never scan production or third-party hosts.
+5. **Active DAST only against localhost or a staging URL the user names.** An app on localhost / `127.0.0.1` /
+   `::1` runs on the user's machine and counts as theirs (no ownership question), unless the port is a tunnel
+   or port-forward to another machine. A staging URL needs the user's explicit yes. Never scan production or
+   third-party hosts.
 6. **Never print full secrets.** The scanner masks them; do the same in your own messages and reports
    (show at most the first 4 and last 2 characters). A password, JWT or API key that the user pasted into the
    conversation is never repeated: refer to it by its last 4 characters only.
@@ -67,7 +69,7 @@ numbered list and a default for each, so one reply ("yes to all", "1 and 3") unb
 |:---|:---|
 | Installing tools (`setup_tools.py --install`) | changes the machine |
 | Anything that sends data off the machine: registry lookups (`npm view`, `repo_intake.py --online`), Semgrep registry rules, TruffleHog verification, NVD downloads | data leaves the machine |
-| DAST against a URL | sends attack traffic; only localhost or staging the user names |
+| DAST against a staging URL, or a tunnelled localhost port | sends attack traffic to another machine; localhost needs no yes |
 | Running the project's own code (install, build, tests, dev server) | can execute untrusted code |
 | Editing project files: applying fixes, adding CI, agent rules, `SECURITY-AUDIT.md` | changes their code; show the diff or file list first |
 
@@ -459,8 +461,8 @@ python "$SKILL_DIR/scripts/zap_web_scan.py" --target <url>/openapi.json --mode a
 ```
 
 **Full (active) scan: the user starts it, you do the rest.** Follow
-[zap-authenticated-full-scan.md](./references/zap-authenticated-full-scan.md): confirm the user owns the host
-(localhost or their staging only), the user starts ZAP, you crawl through its proxy with
+[zap-authenticated-full-scan.md](./references/zap-authenticated-full-scan.md): check scope (localhost is
+automatic; staging or a tunnelled port needs the user's yes), the user starts ZAP, you crawl through its proxy with
 `zap_proxy_crawl.py` (it logs in with `TEST_USER` / `TEST_PASS` read from the project's `.env`, which you do not
 open yourself; it visits every router route and fills forms), the user starts the active scan and exports the
 JSON report, and you triage it:

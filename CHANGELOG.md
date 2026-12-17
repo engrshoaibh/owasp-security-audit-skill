@@ -7,15 +7,16 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 ### Added
 - **Logged-in ZAP full scan, split workflow** (`references/zap-authenticated-full-scan.md`): the user starts ZAP
   (Windows without Docker: daemon proxy, or `-cmd -autorun` with a plan) and the active scan; the agent crawls
-  through the proxy and triages the exported report. Scope check first (localhost or the user's own staging),
+  through the proxy and triages the exported report. Scope check first (localhost automatic, staging confirmed by the user),
   Flutter notes (semantics button, `ensureSemantics()` on 3.29+, `--web-renderer html` before), and a
   troubleshooting table (Safe mode, home directory in use, connection refused, out-of-date warning,
   `-addonupdate`).
 - `scripts/zap_proxy_crawl.py`: Playwright through the ZAP proxy (`<-loopback>` so `127.0.0.1` is not bypassed),
   login from `TEST_USER` / `TEST_PASS` in the project's `.env` or the shell (never printed; warns if `.env` is
   not git-ignored), go_router route discovery, `:param` samples,
-  hash or path URL strategy, sample form data, and a never-press list (delete, pay, logout, ...). Refuses
-  non-loopback targets unless `--allow-host` names them. Optional `scripts/requirements-crawl.txt`.
+  hash or path URL strategy, sample form data, and a never-press list (delete, pay, logout, ...). Localhost is
+  in scope automatically (logged); a localhost port served by a tunnel (`ssh`, `kubectl port-forward`, ...)
+  needs `--confirm-owned`; other hosts need `--allow-host`. Optional `scripts/requirements-crawl.txt`.
 - `zap_web_scan.py --from-report`: triage a ZAP JSON report without scanning; alerts on other hosts (Firebase,
   CDNs) are listed as out of scope; every alert gets an OWASP Top 10:2025 id from its CWE.
 - `templates/zap/full-scan-plan.yaml` and `templates/zap/active-scan-after-crawl.yaml` (Automation Framework).

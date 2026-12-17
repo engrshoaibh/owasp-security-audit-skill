@@ -19,21 +19,34 @@ disguise or split the request to get an AI tool to start an active scan it decli
 
 ## Phase 0: Scope (ask once, record the answer)
 
-Ask in one message, with the gates from SKILL.md:
+**Localhost needs no ownership question.** An app answering on `localhost`, `127.0.0.1` or `::1` runs on the
+user's own machine, so it is the user's own app. `zap_proxy_crawl.py` checks this itself and logs it
+(`Scope: ... is on this machine ... no ownership prompt needed`); record it on the tracker and carry on.
+
+**Ask only in these cases:**
+- **A staging host** (anything not loopback): the user names it and confirms they own it, then pass
+  `--allow-host staging.example.com`. Never production, never third-party hosts.
+- **A tunnelled localhost port**: `127.0.0.1:<port>` can be a port-forward to another machine
+  (`ssh -L`, `kubectl port-forward`, `gcloud ... start-iap-tunnel`, AWS SSM, `cloudflared access`, `socat`).
+  Then the traffic really hits that remote server. The script looks up which program listens on the port
+  (`netstat`/`tasklist` on Windows, `lsof`/`ss` elsewhere) and refuses when it is a tunnel. Ask the user whether
+  the remote end is their own local or staging copy (not production), and re-run with `--confirm-owned` only on
+  a yes. If the listener cannot be identified the script proceeds and logs `listener: unknown`; if you know the
+  port is forwarded (you saw the command), ask anyway.
+
+Ask the other gates in one message:
 
 ```text
 Before the full scan:
-1. Confirm you own http://127.0.0.1:8690 and it is a local or staging copy (not production). (default: stop)
-2. May I install Playwright for the crawl (pip install playwright, then a browser)? (default: use installed Chrome/Edge via --browser-path)
-3. A test account for the crawl: put TEST_USER and TEST_PASS in the project's .env (git-ignored). Do not paste them here.
+1. May I install Playwright for the crawl (pip install playwright, then a browser)? (default: use installed Chrome/Edge via --browser-path)
+2. A test account for the crawl: put TEST_USER and TEST_PASS in the project's .env (git-ignored). Do not paste them here.
 ```
 
-- Allowed: `localhost`, `127.0.0.1`, `::1`, or a staging host the user names and confirms they own
-  (`--allow-host staging.example.com`). Never production, never third-party hosts.
 - A Flutter + Firebase app talks to `*.googleapis.com` / `*.firebaseio.com`. Those are Google's servers:
   they stay out of the ZAP context and the active scan. Test Firebase Security Rules with the emulator instead
   ([baas-mobile.md](./baas-mobile.md)).
-- Post the answer to the tracker: `tracker_emit.py gate --id dast_url --status approved --note "owner confirmed 127.0.0.1:8690"`.
+- Post the scope to the tracker: `tracker_emit.py gate --id dast_url --status approved --note "127.0.0.1:8690, local app"`
+  (or `"staging.example.com, owner confirmed"`).
 - The crawl script reads `TEST_USER` / `TEST_PASS` from the project's `.env` itself (then from the shell
   environment if `.env` lacks them). **Do not open, `cat` or print `.env` yourself**: let the script read it,
   so the values never enter the conversation. Check `.env` is git-ignored (`git check-ignore .env`); the script
@@ -165,6 +178,7 @@ alerts, and adds an OWASP Top 10:2025 id from the CWE (a lead, not a verdict) an
 | ZAP API answers 403 / "missing API key" | key not set in the agent's terminal | set `ZAP_API_KEY` in the terminal that runs the agent, or restart ZAP with `-config api.disablekey=true` (loopback only) |
 | "ZAP is out of date" warning | old ZAP release | safe to finish this scan; then install the latest release from zaproxy.org |
 | Plan fails with an unknown job (`spiderAjax`, `report`) or missing scan rules | add-ons missing or stale | run once with `-addonupdate` (for example `.\zap.bat -cmd -addonupdate`), or install one: `-addoninstall spiderAjax` |
+| `Port ... is served by 'ssh'` (or `kubectl`, ...) | the localhost port forwards to another machine | ask the user if the remote end is their own non-production copy; on a yes add `--confirm-owned` |
 | Crawl visits pages but ZAP shows no `127.0.0.1` requests | the browser bypassed the proxy for loopback | use `zap_proxy_crawl.py` (it sets `--proxy-bypass-list=<-loopback>`) |
 | HTTPS staging shows certificate errors in ZAP | ZAP re-signs TLS with its own root CA | the crawler already ignores it; for your own browser import ZAP's root CA (Options, Network, Server Certificates) |
 | Flutter fields not found | semantics off | `--flutter`; on 3.29+ add `ensureSemantics()` behind a debug flag; older Flutter: `--web-renderer html` |

@@ -122,6 +122,50 @@ def load_credentials(env_file: Path, user_key: str, pass_key: str) -> tuple[str 
     return user, password, source
 
 
+# Programs that listen on a local port but forward it to ANOTHER machine. A loopback URL served by one of these
+# is not "the user's own local app", so it needs the same explicit confirmation as a staging host.
+TUNNEL_PROCESSES = {
+    "ssh", "autossh", "plink", "putty", "kitty", "kubectl", "oc", "socat", "sshuttle", "chisel", "frpc",
+    "cloudflared", "gcloud", "session-manager-plugin", "az", "teleport", "tsh", "boundary", "inlets",
+}
+
+
+def _run(cmd: list[str]) -> str:
+    import subprocess
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=10, errors="replace").stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def listener_process(port: int) -> str | None:
+    """Best-effort name of the process listening on a local TCP port (Windows, Linux, macOS). None if unknown."""
+    if os.name == "nt":
+        for line in _run(["netstat", "-ano", "-p", "TCP"]).splitlines():
+            parts = line.split()
+            if len(parts) >= 5 and parts[3].upper() == "LISTENING" and parts[1].rsplit(":", 1)[-1] == str(port):
+                csv_line = _run(["tasklist", "/FI", f"PID eq {parts[4]}", "/FO", "CSV", "/NH"]).strip()
+                if csv_line.startswith('"'):
+                    return csv_line.split('","')[0].strip('"')
+        return None
+    out = _run(["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN", "-Fc"])
+    for line in out.splitlines():
+        if line.startswith("c"):
+            return line[1:]
+    out = _run(["ss", "-ltnpH", f"sport = :{port}"])
+    m = re.search(r'users:\(\("([^"]+)"', out)
+    return m.group(1) if m else None
+
+
+def is_tunnel(process_name: str | None) -> bool:
+    if not process_name:
+        return False
+    name = process_name.lower()
+    for suffix in (".exe", ".bin"):
+        name = name.removesuffix(suffix)
+    return name in TUNNEL_PROCESSES
+
+
 def check_scope(target: str, allow_hosts: list[str]) -> str:
     parsed = urllib.parse.urlparse(target)
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
@@ -360,6 +404,8 @@ def main() -> int:
     ap.add_argument("--target", help="App base URL, for example http://127.0.0.1:8690")
     ap.add_argument("--allow-host", action="append", default=[],
                     help="A staging host the user confirmed they own (repeatable). Loopback needs no flag.")
+    ap.add_argument("--confirm-owned", action="store_true",
+                    help="The user confirmed they own the remote end of a tunnelled localhost port")
     ap.add_argument("--proxy", default=os.environ.get("ZAP_URL", "http://127.0.0.1:8080"), help="ZAP proxy and API URL")
     ap.add_argument("--api-key", default=os.environ.get("ZAP_API_KEY"), help="ZAP API key (or set ZAP_API_KEY)")
     ap.add_argument("--routes", default="", help="Comma-separated routes, for example /,/profile,/orders/:id")
@@ -406,7 +452,20 @@ def main() -> int:
         routes.remove(args.login_path)
 
     try:
-        check_scope(args.target, args.allow_host)
+        host = check_scope(args.target, args.allow_host)
+        if is_loopback(host):
+            parsed = urllib.parse.urlparse(args.target)
+            port = parsed.port or (443 if parsed.scheme == "https" else 80)
+            owner = listener_process(port)
+            if is_tunnel(owner) and not args.confirm_owned:
+                raise PermissionError(
+                    f"Port {port} is served by '{owner}', a tunnel or port-forward to another machine. Ask the user "
+                    "to confirm they own the remote end (local or staging, not production), then re-run with "
+                    "--confirm-owned.")
+            print(f"Scope: {args.target} is on this machine (loopback, listener: {owner or 'unknown'}), "
+                  "so it counts as the user's own app; no ownership prompt needed.", file=sys.stderr)
+        else:
+            print(f"Scope: {host} allowed by --allow-host (user confirmed ownership).", file=sys.stderr)
         proxy = urllib.parse.urlparse(args.proxy)
         if not is_loopback((proxy.hostname or "").lower()):
             raise PermissionError("The ZAP proxy must run on this machine (127.0.0.1).")

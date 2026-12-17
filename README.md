@@ -316,8 +316,9 @@ Only for apps you own, running locally or on a staging server. Never production.
    with login."* The work is split ([details](references/zap-authenticated-full-scan.md)):
    - **You** start ZAP (on Windows, no Docker needed):
      `zap.bat -daemon -host 127.0.0.1 -port 8080 -config mode=standard -config api.disablekey=true`
-   - **The agent** logs in through ZAP's proxy with a test account from `TEST_USER` / `TEST_PASS` (set them in
-     the terminal you start the agent from; never paste them in chat), opens every route and fills the forms.
+   - **The agent** logs in through ZAP's proxy with a test account from `TEST_USER` / `TEST_PASS` in your
+     project's `.env` (git-ignored; the script reads it, the agent never prints it; never paste them in chat),
+     opens every route and fills the forms.
    - **You** start the active scan with the command the agent gives you, and export the JSON report.
    - **The agent** reads the report and maps each alert to OWASP Top 10 in your findings register.
 

@@ -6,11 +6,13 @@ No ZAP, browser or network needed. Run: python -m unittest discover -s tests -v
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -102,6 +104,23 @@ class CrawlerSafety(unittest.TestCase):
         self.assertIsNone(crawl.fill_params("/orders/:id", {}))
         self.assertEqual(crawl.route_url("http://127.0.0.1:8690/", "/a", "hash"), "http://127.0.0.1:8690/#/a")
         self.assertEqual(crawl.route_url("http://127.0.0.1:8690", "a", "path"), "http://127.0.0.1:8690/a")
+
+    def test_credentials_from_env_file_then_shell(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env = Path(tmp) / ".env"
+            env.write_text("# test account\nAPI_KEY=unrelated\nexport TEST_USER=\"qa@example.com\"\n"
+                           "TEST_PASS='p#ss word'  \n", encoding="utf-8")
+            with mock.patch.dict(os.environ, {"TEST_USER": "shell-user", "TEST_PASS": "shell-pass"}):
+                user, password, source = crawl.load_credentials(env, "TEST_USER", "TEST_PASS")
+            self.assertEqual((user, password, source), ("qa@example.com", "p#ss word", str(env)))
+            self.assertNotIn("API_KEY", crawl.read_env_file(env, {"TEST_USER", "TEST_PASS"}))
+            env.write_text("TEST_USER=qa@example.com # comment\n", encoding="utf-8")
+            with mock.patch.dict(os.environ, {"TEST_PASS": "shell-pass"}):
+                user, password, _ = crawl.load_credentials(env, "TEST_USER", "TEST_PASS")
+            self.assertEqual((user, password), ("qa@example.com", "shell-pass"))
+            with mock.patch.dict(os.environ, {"TEST_USER": "u", "TEST_PASS": "p"}):
+                self.assertEqual(crawl.load_credentials(Path(tmp) / "missing.env", "TEST_USER", "TEST_PASS")[2],
+                                 "environment")
 
     def test_refuses_remote_target_before_touching_network(self):
         proc = subprocess.run([sys.executable, str(ROOT / "scripts" / "zap_proxy_crawl.py"), "--target",

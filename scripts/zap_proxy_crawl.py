@@ -8,8 +8,8 @@ the user's ZAP proxy so ZAP records the logged-in pages, API calls and form post
 active scan themselves and exports the report; the agent triages it with
 `zap_web_scan.py --from-report`.
 
-Test credentials come from environment variables only (TEST_USER and TEST_PASS by default) and are never
-printed. Targets are limited to loopback hosts unless the user names a staging host with --allow-host.
+Test credentials (TEST_USER and TEST_PASS by default) are read from the project's .env file, or from the shell
+environment when .env does not set them. The values are never printed. Targets are limited to loopback hosts unless the user names a staging host with --allow-host.
 
 Usage examples:
   # list the routes found in a go_router config (no browser, no network)
@@ -68,6 +68,58 @@ def is_loopback(host: str) -> bool:
         return ipaddress.ip_address(host.strip("[]")).is_loopback
     except ValueError:
         return False
+
+
+ENV_LINE_RE = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$")
+
+
+def read_env_file(path: Path, names: set[str]) -> dict[str, str]:
+    """Read only the named keys from a dotenv file (KEY=value, optional quotes, # comments). Stdlib only."""
+    found: dict[str, str] = {}
+    try:
+        lines = path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
+    except OSError:
+        return found
+    for line in lines:
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        m = ENV_LINE_RE.match(line)
+        if not m or m.group(1) not in names:
+            continue
+        value = m.group(2)
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        else:
+            value = re.split(r"\s+#", value, maxsplit=1)[0].strip()
+        found[m.group(1)] = value
+    return found
+
+
+def env_file_tracked_by_git(path: Path) -> bool | None:
+    """True when git would commit the file (not ignored), None when this is not a git checkout."""
+    import subprocess
+    try:
+        proc = subprocess.run(["git", "check-ignore", "-q", str(path.name)], cwd=str(path.parent),
+                              capture_output=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if proc.returncode == 128:
+        return None
+    return proc.returncode == 1
+
+
+def load_credentials(env_file: Path, user_key: str, pass_key: str) -> tuple[str | None, str | None, str]:
+    """Credentials from the .env file first, then the shell environment. Returns (user, password, source)."""
+    from_file = read_env_file(env_file, {user_key, pass_key}) if env_file.is_file() else {}
+    user = from_file.get(user_key) or os.environ.get(user_key)
+    password = from_file.get(pass_key) or os.environ.get(pass_key)
+    if from_file.get(user_key) and from_file.get(pass_key):
+        source = str(env_file)
+    elif from_file:
+        source = f"{env_file} and environment"
+    else:
+        source = "environment"
+    return user, password, source
 
 
 def check_scope(target: str, allow_hosts: list[str]) -> str:
@@ -250,11 +302,17 @@ def crawl(args: argparse.Namespace, routes: list[str], strategy: str) -> dict[st
         raise SystemExit("Playwright is not installed. Ask the user for the install gate, then run:\n"
                          "  pip install -r scripts/requirements-crawl.txt\n  python -m playwright install chromium")
 
-    user = os.environ.get(args.user_env)
-    password = os.environ.get(args.pass_env)
+    env_file = Path(args.env_file)
+    user, password, source = load_credentials(env_file, args.user_env, args.pass_env)
     if args.login_path and not (user and password):
-        raise SystemExit(f"Set {args.user_env} and {args.pass_env} in the environment (a test account, never a real "
-                         "user). Do not paste them into chat. PowerShell: $env:TEST_USER='...'; $env:TEST_PASS='...'")
+        raise SystemExit(f"No {args.user_env} / {args.pass_env} found in {env_file} or the environment. Add a test "
+                         f"account (never a real user) to {env_file}:\n  {args.user_env}=...\n  {args.pass_env}=...\n"
+                         "Do not paste the values into chat.")
+    if args.login_path:
+        print(f"Test credentials loaded from {source} (values not shown)", file=sys.stderr)
+        if env_file.is_file() and env_file_tracked_by_git(env_file):
+            print(f"Warning: {env_file} is not git-ignored. Add '.env' to .gitignore so the test password is "
+                  "never committed.", file=sys.stderr)
 
     params = dict(p.split("=", 1) for p in args.param)
     result: dict[str, Any] = {"target": args.target, "proxy": args.proxy, "url_strategy": strategy,
@@ -312,9 +370,11 @@ def main() -> int:
                     help="Flutter URL strategy. auto: path if usePathUrlStrategy() is in the code, hash for other "
                          "Flutter apps, path otherwise")
     ap.add_argument("--flutter", action="store_true", help="Press Flutter's 'Enable accessibility' button on each page")
-    ap.add_argument("--login-path", help="Route of the login page; credentials come from --user-env/--pass-env")
-    ap.add_argument("--user-env", default="TEST_USER", help="Env var with the test username (default TEST_USER)")
-    ap.add_argument("--pass-env", default="TEST_PASS", help="Env var with the test password (default TEST_PASS)")
+    ap.add_argument("--login-path", help="Route of the login page; credentials come from --env-file, then the shell")
+    ap.add_argument("--env-file", default=".env",
+                    help="dotenv file to read the test credentials from (default .env in the project folder)")
+    ap.add_argument("--user-env", default="TEST_USER", help="Key of the test username (default TEST_USER)")
+    ap.add_argument("--pass-env", default="TEST_PASS", help="Key of the test password (default TEST_PASS)")
     ap.add_argument("--user-selector", help="CSS/Playwright selector of the username field")
     ap.add_argument("--pass-selector", help="Selector of the password field (default input[type=password])")
     ap.add_argument("--submit-selector", help="Selector of the login button")

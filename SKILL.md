@@ -461,8 +461,9 @@ python "$SKILL_DIR/scripts/zap_web_scan.py" --target <url>/openapi.json --mode a
 **Full (active) scan: the user starts it, you do the rest.** Follow
 [zap-authenticated-full-scan.md](./references/zap-authenticated-full-scan.md): confirm the user owns the host
 (localhost or their staging only), the user starts ZAP, you crawl through its proxy with
-`zap_proxy_crawl.py` (logged in with `TEST_USER` / `TEST_PASS` from the environment, every router route, forms
-filled), the user starts the active scan and exports the JSON report, and you triage it:
+`zap_proxy_crawl.py` (it logs in with `TEST_USER` / `TEST_PASS` read from the project's `.env`, which you do not
+open yourself; it visits every router route and fills forms), the user starts the active scan and exports the
+JSON report, and you triage it:
 
 ```bash
 python "$SKILL_DIR/scripts/zap_proxy_crawl.py" --target <url> --routes-from lib --flutter --login-path /login --fill-forms

@@ -12,7 +12,8 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   troubleshooting table (Safe mode, home directory in use, connection refused, out-of-date warning,
   `-addonupdate`).
 - `scripts/zap_proxy_crawl.py`: Playwright through the ZAP proxy (`<-loopback>` so `127.0.0.1` is not bypassed),
-  login from `TEST_USER` / `TEST_PASS` env vars (never printed), go_router route discovery, `:param` samples,
+  login from `TEST_USER` / `TEST_PASS` in the project's `.env` or the shell (never printed; warns if `.env` is
+  not git-ignored), go_router route discovery, `:param` samples,
   hash or path URL strategy, sample form data, and a never-press list (delete, pay, logout, ...). Refuses
   non-loopback targets unless `--allow-host` names them. Optional `scripts/requirements-crawl.txt`.
 - `zap_web_scan.py --from-report`: triage a ZAP JSON report without scanning; alerts on other hosts (Firebase,

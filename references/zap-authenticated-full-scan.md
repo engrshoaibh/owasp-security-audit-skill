@@ -25,7 +25,7 @@ Ask in one message, with the gates from SKILL.md:
 Before the full scan:
 1. Confirm you own http://127.0.0.1:8690 and it is a local or staging copy (not production). (default: stop)
 2. May I install Playwright for the crawl (pip install playwright, then a browser)? (default: use installed Chrome/Edge via --browser-path)
-3. A test account for the crawl: set TEST_USER and TEST_PASS in the terminal that runs me. Do not paste them here.
+3. A test account for the crawl: put TEST_USER and TEST_PASS in the project's .env (git-ignored). Do not paste them here.
 ```
 
 - Allowed: `localhost`, `127.0.0.1`, `::1`, or a staging host the user names and confirms they own
@@ -34,6 +34,10 @@ Before the full scan:
   they stay out of the ZAP context and the active scan. Test Firebase Security Rules with the emulator instead
   ([baas-mobile.md](./baas-mobile.md)).
 - Post the answer to the tracker: `tracker_emit.py gate --id dast_url --status approved --note "owner confirmed 127.0.0.1:8690"`.
+- The crawl script reads `TEST_USER` / `TEST_PASS` from the project's `.env` itself (then from the shell
+  environment if `.env` lacks them). **Do not open, `cat` or print `.env` yourself**: let the script read it,
+  so the values never enter the conversation. Check `.env` is git-ignored (`git check-ignore .env`); the script
+  warns if it is not, and adding `.env` to `.gitignore` is a project edit (edit gate).
 - If the user pasted a password or key in chat anyway, never repeat it (refer to its last 4 characters) and ask
   them to change the test password after the scan.
 
@@ -76,7 +80,7 @@ The app must be running first (for Flutter: `flutter run -d web-server --web-por
 # 1. Routes from go_router (read-only). Child routes are relative: read the router and pass full paths.
 python "$SKILL_DIR/scripts/zap_proxy_crawl.py" --list-routes --routes-from lib
 
-# 2. Crawl (credentials come from TEST_USER / TEST_PASS; never put them on the command line)
+# 2. Crawl (TEST_USER / TEST_PASS come from .env, else the shell; never put them on the command line)
 python "$SKILL_DIR/scripts/zap_proxy_crawl.py" --target http://127.0.0.1:8690 --flutter \
   --routes-from lib --routes "/,/orders/details" --param id=1 \
   --login-path /login --fill-forms --submit-forms

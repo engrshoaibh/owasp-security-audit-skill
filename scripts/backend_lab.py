@@ -84,7 +84,7 @@ class Lab:
             gi.write_text("# Written by the OWASP security skill: local audit state, never commit it.\n*\n",
                           encoding="utf-8")
         self.state_path.write_text(json.dumps(self.state, indent=2), encoding="utf-8")
-        self.secrets_path.write_text(json.dumps(self.secrets, indent=2), encoding="utf-8")
+        write_private(self.secrets_path, json.dumps(self.secrets, indent=2))
 
     def mark(self, step: str, status: str, note: str = "") -> None:
         self.state["steps"][step] = {"status": status, "note": note,
@@ -93,6 +93,21 @@ class Lab:
 
     def status_of(self, step: str) -> str:
         return self.state["steps"].get(step, {}).get("status", "pending")
+
+
+def write_private(path: Path, text: str) -> None:
+    """Write a local-only file readable by the current user only (0600 on POSIX; per-user profile on Windows).
+
+    Used for throwaway lab credentials of the LOCAL emulators / Supabase stack, inside the git-ignored
+    .security-skill/ folder. Nothing here is a real account or a cloud key.
+    """
+    fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
 
 
 class Blocked(Exception):
@@ -571,9 +586,10 @@ def step_accounts(lab: Lab, args: argparse.Namespace) -> str:
             u["supabase_uid"], u["supabase_token"] = body["user"]["id"], body["access_token"]
         notes.append("Supabase local auth: users A and B")
     env_path = lab.dir / "lab.env"
-    env_path.write_text("# Local lab accounts (emulator / local stack only). Written by backend_lab.py.\n"
+    lab.data["lab_accounts"] = {who: u["email"] for who, u in users.items()}
+    write_private(env_path, "# Local lab accounts (emulator / local stack only). Written by backend_lab.py.\n"
                         f"TEST_USER={users['a']['email']}\nTEST_PASS={users['a']['password']}\n"
-                        f"TEST_USER_B={users['b']['email']}\nTEST_PASS_B={users['b']['password']}\n", encoding="utf-8")
+                        f"TEST_USER_B={users['b']['email']}\nTEST_PASS_B={users['b']['password']}\n")
     lab.save()
     return "; ".join(notes) + f"; crawl with --env-file {env_path.relative_to(lab.project)}"
 
@@ -828,7 +844,7 @@ def summary(lab: Lab) -> dict[str, Any]:
             "firebase": d.get("firebase"), "supabase": d.get("supabase"), "zap_port": d.get("zap_port"),
             "static_findings": d.get("static_findings", []), "test_results": d.get("test_results", {}),
             "endpoints": d.get("endpoints", []), "plans": d.get("plans", []),
-            "lab_accounts": {k: v["email"] for k, v in lab.secrets.get("users", {}).items()},
+            "lab_accounts": d.get("lab_accounts", {}),
             "next": next_actions(lab) if lab.status_of("scan-prep") == "done" else []}
 
 

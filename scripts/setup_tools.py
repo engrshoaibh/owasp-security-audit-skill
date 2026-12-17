@@ -48,7 +48,7 @@ VENV_ROOT = Path.home() / ".security-skill" / "venvs"
 @dataclass(frozen=True)
 class ToolSpec:
     name: str
-    profile: str          # runtime | core | web | python | sast | iac
+    profile: str          # runtime | core | web | python | sast | iac | baas
     description: str
     binary_names: tuple[str, ...] = ()
     extra_paths: tuple[str, ...] = ()
@@ -60,6 +60,8 @@ class ToolSpec:
     brew_pkg: str | None = None
     brew_cask: bool = False
     pip_pkg: str | None = None
+    npm_pkg: str | None = None
+    scoop_bucket_url: str | None = None
     isolated_venv: bool = False
     version_args: tuple[str, ...] = ("--version",)
     post_install_cmd: tuple[str, ...] | None = None
@@ -68,7 +70,8 @@ class ToolSpec:
 TOOLS: list[ToolSpec] = [
     # Runtimes (checked only)
     ToolSpec("python", "runtime", "Python 3.10+ runtime", ("python", "python3"), version_args=("--version",)),
-    ToolSpec("java", "runtime", "Java JDK/JRE (required by OWASP ZAP)", ("java",), version_args=("-version",)),
+    ToolSpec("java", "runtime", "Java JDK/JRE (OWASP ZAP; Firebase emulators need 21+)", ("java",),
+             winget_id="EclipseAdoptium.Temurin.21.JRE", brew_pkg="openjdk@21", version_args=("-version",)),
     ToolSpec("git", "runtime", "Git CLI (git secret & history scans)", ("git",), winget_id="Git.Git", scoop_pkg="git", brew_pkg="git"),
     ToolSpec("npm", "runtime", "Node.js / npm CLI (npm audit)", ("npm",), winget_id="OpenJS.NodeJS.LTS", scoop_pkg="nodejs-lts", brew_pkg="node"),
 
@@ -136,6 +139,28 @@ TOOLS: list[ToolSpec] = [
         version_args=("--version",),
     ),
 
+    # Local BaaS backends (Firebase emulators, Supabase local stack) and the logged-in crawler
+    ToolSpec(
+        "firebase-tools", "baas", "Firebase CLI (local emulators, rules tests)",
+        ("firebase",), npm_pkg="firebase-tools", version_args=("--version",),
+    ),
+    ToolSpec(
+        "supabase", "baas", "Supabase CLI (local stack, db lint, pgTAP tests)",
+        ("supabase",), scoop_pkg="supabase", scoop_bucket="supabase",
+        scoop_bucket_url="https://github.com/supabase/scoop-bucket.git", brew_pkg="supabase/tap/supabase",
+        version_args=("--version",),
+    ),
+    ToolSpec(
+        "docker", "baas", "Docker (needed by the Supabase local stack)",
+        ("docker",), winget_id="Docker.DockerDesktop", brew_pkg="docker", brew_cask=True,
+        version_args=("--version",),
+    ),
+    ToolSpec(
+        "playwright", "baas", "Playwright for Python (logged-in crawl through ZAP)",
+        python_module="playwright", pip_pkg="playwright", version_args=(),
+        post_install_cmd=(sys.executable, "-m", "playwright", "install", "chromium"),
+    ),
+
     # Python SAST & SCA
     ToolSpec(
         "bandit", "python", "Python static application security testing (SAST)",
@@ -199,6 +224,7 @@ def _venv_bin_path(tool_name: str) -> Path | None:
 
 def _find_tool(spec: ToolSpec) -> str | None:
     if spec.python_module:
+        importlib.invalidate_caches()  # a module pip just installed is visible without a restart
         if importlib.util.find_spec(spec.python_module) is not None:
             return f"python-module:{spec.python_module}"
     for name in spec.binary_names:
@@ -291,7 +317,10 @@ def _install_tool(spec: ToolSpec, managers: dict[str, str | None], verbose: bool
             if spec.scoop_bucket:
                 if verbose:
                     print(f"[*] Ensuring Scoop bucket '{spec.scoop_bucket}'...", file=sys.stderr)
-                _run_cmd([managers["scoop"], "bucket", "add", spec.scoop_bucket], timeout=120)
+                bucket_cmd = [managers["scoop"], "bucket", "add", spec.scoop_bucket]
+                if spec.scoop_bucket_url:
+                    bucket_cmd.append(spec.scoop_bucket_url)
+                _run_cmd(bucket_cmd, timeout=120)
             attempts.append((f"scoop install {spec.scoop_pkg}", [managers["scoop"], "install", spec.scoop_pkg]))
         if spec.winget_id and managers.get("winget"):
             attempts.append((
@@ -309,9 +338,15 @@ def _install_tool(spec: ToolSpec, managers: dict[str, str | None], verbose: bool
             cmd = [brew, "install", "--cask", spec.brew_pkg] if spec.brew_cask else [brew, "install", spec.brew_pkg]
             attempts.append((" ".join(["brew", *cmd[1:]]), cmd))
 
+    if spec.npm_pkg:
+        npm = _which_outside_cwd("npm")
+        if npm:
+            attempts.append((f"npm install -g {spec.npm_pkg}", [npm, "install", "-g", spec.npm_pkg]))
+
     if spec.pip_pkg and not spec.isolated_venv:
         attempts.append((f"pip install {spec.pip_pkg}", [sys.executable, "-m", "pip", "install", "--quiet", spec.pip_pkg]))
 
+    errors: list[str] = []
     if spec.isolated_venv and spec.pip_pkg:
         venv_dir = VENV_ROOT / spec.name
         bin_dir = "Scripts" if os.name == "nt" else "bin"
@@ -346,7 +381,6 @@ def _install_tool(spec: ToolSpec, managers: dict[str, str | None], verbose: bool
     if not attempts:
         return {"name": spec.name, "status": "skipped", "reason": "No supported package manager configured for this OS"}
 
-    errors: list[str] = []
     for label, cmd in attempts:
         if verbose:
             print(f"[*] Installing {spec.name} via: {label}", file=sys.stderr)
@@ -415,7 +449,7 @@ def main() -> int:
     parser.add_argument(
         "--profile",
         default="core,web,python",
-        help="Comma-separated tool profiles to check/install (core,web,python,sast,iac,all). Default: core,web,python",
+        help="Comma-separated tool profiles to check/install (core,web,python,sast,iac,baas,all). Default: core,web,python",
     )
     parser.add_argument("--tools", help="Explicit comma-separated tool names to install/check (overrides --profile)")
     parser.add_argument("--verify", action="store_true", help="Probe installed tool versions")
@@ -425,7 +459,7 @@ def main() -> int:
 
     raw_profiles = {p.strip().lower() for p in args.profile.split(",") if p.strip()}
     if "all" in raw_profiles:
-        target_profiles = {"runtime", "core", "web", "python", "sast", "iac"}
+        target_profiles = {"runtime", "core", "web", "python", "sast", "iac", "baas"}
     else:
         target_profiles = raw_profiles | {"runtime"}
 

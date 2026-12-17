@@ -41,8 +41,10 @@ python "$SKILL_DIR/scripts/loophole_scanner.py" --target . --format json
    running `--install`. If the user declines, continue with the built-in scanner and whatever is already installed.
 4. **Ask before anything that sends data off the machine**: TruffleHog secret verification
    (`--allow-network-verify`), Semgrep registry rules, NVD downloads, or any DAST scan.
-5. **Active DAST only against localhost or a staging URL the user names**, with explicit authorization.
-   Never scan production or third-party hosts.
+5. **Active DAST only against localhost or a staging URL the user names.** An app on localhost / `127.0.0.1` /
+   `::1` runs on the user's machine and counts as theirs (no ownership question), unless the port is a tunnel
+   or port-forward to another machine. A staging URL needs the user's explicit yes. Never scan production or
+   third-party hosts.
 6. **Never print full secrets.** The scanner masks them; do the same in your own messages and reports
    (show at most the first 4 and last 2 characters). A password, JWT or API key that the user pasted into the
    conversation is never repeated: refer to it by its last 4 characters only.
@@ -67,7 +69,7 @@ numbered list and a default for each, so one reply ("yes to all", "1 and 3") unb
 |:---|:---|
 | Installing tools (`setup_tools.py --install`) | changes the machine |
 | Anything that sends data off the machine: registry lookups (`npm view`, `repo_intake.py --online`), Semgrep registry rules, TruffleHog verification, NVD downloads | data leaves the machine |
-| DAST against a URL | sends attack traffic; only localhost or staging the user names |
+| DAST against a staging URL, or a tunnelled localhost port | sends attack traffic to another machine; localhost needs no yes |
 | Running the project's own code (install, build, tests, dev server) | can execute untrusted code |
 | Editing project files: applying fixes, adding CI, agent rules, `SECURITY-AUDIT.md` | changes their code; show the diff or file list first |
 
@@ -451,13 +453,39 @@ or `trust_remote_code`.
 
 ## Step 5: Dynamic testing (DAST): only with permission
 
-If the user authorized it and a local/staging URL is running:
+If the user authorized it and a local/staging URL is running, run the passive scans yourself:
 
 ```bash
 python "$SKILL_DIR/scripts/zap_web_scan.py" --target <url> --mode baseline                       # passive
 python "$SKILL_DIR/scripts/zap_web_scan.py" --target <url>/openapi.json --mode api --api-format openapi
-python "$SKILL_DIR/scripts/zap_web_scan.py" --target <url> --mode full --confirm-authorized       # active attacks
 ```
+
+**Full (active) scan: the user starts it, you do the rest.** Follow
+[zap-authenticated-full-scan.md](./references/zap-authenticated-full-scan.md): check scope (localhost is
+automatic; staging or a tunnelled port needs the user's yes), the user starts ZAP, you crawl through its proxy with
+`zap_proxy_crawl.py` (it logs in with `TEST_USER` / `TEST_PASS` read from the project's `.env`, which you do not
+open yourself; it visits every router route and fills forms), the user starts the active scan and exports the
+JSON report, and you triage it:
+
+```bash
+python "$SKILL_DIR/scripts/zap_proxy_crawl.py" --target <url> --routes-from lib --flutter --login-path /login --fill-forms
+python "$SKILL_DIR/scripts/zap_web_scan.py" --from-report <zap-full-report.json> --target <url> --format json
+```
+
+**Firebase or Supabase backend.** The SDK talks to the cloud project, which is never scanned. Run the same
+backend locally and test it with [baas-backend-testing.md](./references/baas-backend-testing.md):
+`backend_lab.py run` detects the stack, installs what is missing (after one yes), starts the emulators or
+`supabase start`, creates two local lab users, writes and runs rules / RLS tests (after one yes), and writes
+ZAP plans for the local backend. It saves each step and resumes where it stopped. Starting the local backend
+needs no extra question.
+
+```bash
+python "$SKILL_DIR/scripts/backend_lab.py" run [--install] [--write-tests]   # repeat until no step is blocked
+```
+
+Do not start the active scan yourself, and never reword or split a request to get an AI tool to run one it
+declined: give the user the phase 3 commands. (`zap_web_scan.py --mode full --confirm-authorized` stays
+available for the user's own terminal or CI.)
 
 Otherwise mark the step `SKIPPED (static-only)` (`tracker_emit.py step --id 5 --status skipped --note "no URL"`)
 and move on.
@@ -482,6 +510,8 @@ dev URL, and never file a production CSP bug from a dev-server scan alone.
    - [ai-llm-rag.md](./references/ai-llm-rag.md): LLM, RAG, agents, MCP
    - [infra-cloud-cicd.md](./references/infra-cloud-cicd.md): Docker, Kubernetes, CI/CD, Terraform, serverless
    - [toolbox-loophole-scanners.md](./references/toolbox-loophole-scanners.md): extra tools and attack-chain playbooks
+   - [zap-authenticated-full-scan.md](./references/zap-authenticated-full-scan.md): logged-in ZAP full scan (user-started), ZAP troubleshooting
+   - [baas-backend-testing.md](./references/baas-backend-testing.md): Firebase / Supabase backend run locally (emulators, rules and RLS tests, backend ZAP plans)
    - [access-control-review.md](./references/access-control-review.md): always (IDOR/BOLA/BFLA procedure)
    - [owasp-mapping.md](./references/owasp-mapping.md): category lookup for tagging findings
 2. **Review access control by hand** with [access-control-review.md](./references/access-control-review.md).

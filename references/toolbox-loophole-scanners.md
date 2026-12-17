@@ -1,7 +1,7 @@
 # Security Toolbox: Loophole, Loop & Attack-Detection Tools (Module 19)
 
 > Use this reference when the developer wants automated tools to **find loopholes, detect infinite/resource-exhaustion loops, and simulate attacks via loopholes**.
-> **Agent Execution Rule**: The agent runs applicable commands directly — do **not** ask the user to manually open terminals, start ZAP daemons, or execute these commands unless elevation/credentials require it.
+> **Agent Execution Rule**: The agent runs applicable read-only and passive commands directly — do **not** ask the user to manually open terminals or execute these commands unless elevation/credentials require it. **Exception: active (attack) scans.** For a ZAP full scan the user starts ZAP and the active scan; the agent crawls and triages. See [zap-authenticated-full-scan.md](./zap-authenticated-full-scan.md).
 > **Safety Rule**: Passive/static scanners (Section 19.1–19.3, 19.5–19.6) are safe on source code and local files. **Active DAST & exploit-probing tools** (Section 19.4, 19.7) send attack payloads — run them **ONLY** against local/staging environments with explicit authorization, never production without permission.
 
 ---
@@ -222,9 +222,16 @@ python scripts/zap_web_scan.py --target http://127.0.0.1:3000 --mode baseline
 python scripts/zap_web_scan.py --target http://127.0.0.1:8000/openapi.json --mode api --api-format openapi
 python scripts/zap_web_scan.py --target http://127.0.0.1:4000/graphql --mode api --api-format graphql
 
-# 4. Full active attack scan (SQLi, XSS, SSRF, CmdInj — authorized dev/staging ONLY)
+# 4. Full active attack scan (SQLi, XSS, SSRF, CmdInj — authorized dev/staging ONLY; the user runs this one)
 python scripts/zap_web_scan.py --target http://127.0.0.1:3000 --mode full --confirm-authorized --fail-on high
+
+# 5. Triage a report from the user's own ZAP run (reads the file only)
+python scripts/zap_web_scan.py --from-report zap-full-report.json --target http://127.0.0.1:3000
 ```
+
+For a logged-in full scan (SPA, Flutter web) use the split workflow in
+[zap-authenticated-full-scan.md](./zap-authenticated-full-scan.md): `zap_proxy_crawl.py` drives Playwright
+through the user's ZAP proxy, and the plans in `templates/zap/` run the active scan inside the user's ZAP.
 
 #### Official Python `zaproxy` Client (`zapv2`) Setup
 If writing custom Python test suites or pytest security gates (download ZAP from https://www.zaproxy.org/):

@@ -18,6 +18,9 @@ Usage examples:
 
   # 4. Active vulnerability attack scan (SQLi, XSS, SSRF, CmdInj — authorized dev/staging ONLY)
   python scripts/zap_web_scan.py --target http://localhost:3000 --mode full --confirm-authorized
+
+  # 5. Triage a report the user exported from their own ZAP run (no scan, no network)
+  python scripts/zap_web_scan.py --from-report zap-reports/zap-full-report.json --target http://127.0.0.1:8690
 """
 
 from __future__ import annotations
@@ -79,6 +82,37 @@ ALERT_MODULE_MAP = [
     (("stack trace", "error", "debug", "disclosure", "server leaks", "x-powered-by"), "1.3 Error Handling & Info Disclosure"),
     (("jwt", "token", "session", "auth"), "2 Auth & Session Management"),
 ]
+
+
+# CWE ids ZAP reports most often -> OWASP Top 10:2025. A lead for triage, not a verdict.
+CWE_TOP10_2025 = {
+    "22": "A01:2025", "200": "A01:2025", "352": "A01:2025", "601": "A01:2025", "639": "A01:2025",
+    "918": "A01:2025", "538": "A01:2025", "548": "A01:2025",
+    "16": "A02:2025", "15": "A02:2025", "264": "A02:2025", "497": "A02:2025", "524": "A02:2025",
+    "525": "A02:2025", "614": "A02:2025", "615": "A02:2025", "693": "A02:2025", "942": "A02:2025",
+    "1004": "A02:2025", "1021": "A02:2025", "1275": "A02:2025", "209": "A02:2025", "215": "A02:2025",
+    "1395": "A03:2025", "1104": "A03:2025",
+    "311": "A04:2025", "319": "A04:2025", "326": "A04:2025", "327": "A04:2025", "328": "A04:2025",
+    "74": "A05:2025", "77": "A05:2025", "78": "A05:2025", "79": "A05:2025", "80": "A05:2025",
+    "89": "A05:2025", "90": "A05:2025", "91": "A05:2025", "94": "A05:2025", "97": "A05:2025",
+    "113": "A05:2025", "643": "A05:2025", "917": "A05:2025", "943": "A05:2025", "1336": "A05:2025",
+    "287": "A07:2025", "384": "A07:2025", "521": "A07:2025", "613": "A07:2025", "798": "A07:2025",
+    "502": "A08:2025", "829": "A08:2025", "345": "A08:2025",
+    "117": "A09:2025", "778": "A09:2025",
+    "248": "A10:2025", "755": "A10:2025",
+}
+
+
+def map_alert_to_top10(cweid: Any, alert_name: str = "") -> str:
+    top = CWE_TOP10_2025.get(str(cweid).strip())
+    if top:
+        return top
+    low = alert_name.lower()
+    if any(k in low for k in ("injection", "cross site scripting", "xss")):
+        return "A05:2025"
+    if any(k in low for k in ("header", "cookie", "cors", "csp", "content security policy")):
+        return "A02:2025"
+    return "unmapped (triage by hand)"
 
 
 def map_alert_to_module(alert_name: str) -> str:
@@ -416,25 +450,51 @@ def run_docker_scan(
     alerts: list[dict[str, Any]] = []
     if report_path.exists():
         raw = json.loads(report_path.read_text(encoding="utf-8", errors="replace"))
-        for site in raw.get("site", []):
-            for alert in site.get("alerts", []):
-                risk_desc = alert.get("riskdesc", "Informational")
-                risk = risk_desc.split()[0] if risk_desc else "Informational"
-                alerts.append({
-                    "alert": alert.get("name") or alert.get("alert"),
-                    "risk": risk,
-                    "confidence": alert.get("confidence", ""),
-                    "cweid": alert.get("cweid", ""),
-                    "wascid": alert.get("wascid", ""),
-                    "count": alert.get("count", "1"),
-                    "url": (alert.get("instances") or [{}])[0].get("uri", target),
-                    "solution": alert.get("solution", ""),
-                })
+        alerts = alerts_from_report(raw, target)
     if not report_path.exists():
         # No report means the scan did not run (bad target, Docker error). Never treat that as "no alerts".
         raise ScanIncomplete(f"ZAP Docker scan produced no report (exit {proc.returncode}): "
                              f"{(proc.stderr or proc.stdout or '').strip()[-400:]}", [])
     return proc.returncode, alerts, (proc.stdout or proc.stderr).strip()
+
+
+RISKCODE_NAMES = {"3": "High", "2": "Medium", "1": "Low", "0": "Informational"}
+
+
+def alerts_from_report(raw: dict[str, Any], target: str = "") -> list[dict[str, Any]]:
+    """Read alerts from a ZAP JSON report (the traditional-json template, or a zap-*-scan.py -J file)."""
+    alerts: list[dict[str, Any]] = []
+    for site in raw.get("site", []) or []:
+        site_name = site.get("@name", "")
+        for alert in site.get("alerts", []) or []:
+            risk_desc = alert.get("riskdesc") or ""
+            risk = risk_desc.split()[0] if risk_desc else RISKCODE_NAMES.get(str(alert.get("riskcode", "")), "Informational")
+            alerts.append({
+                "alert": alert.get("name") or alert.get("alert"),
+                "risk": risk,
+                "confidence": alert.get("confidence", ""),
+                "cweid": alert.get("cweid", ""),
+                "wascid": alert.get("wascid", ""),
+                "pluginid": alert.get("pluginid", ""),
+                "count": alert.get("count", "1"),
+                "url": (alert.get("instances") or [{}])[0].get("uri", target),
+                "site": site_name,
+                "solution": alert.get("solution", ""),
+            })
+    return alerts
+
+
+def split_by_scope(alerts: list[dict[str, Any]], target: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Keep alerts on the target's scheme://host:port; the rest (CDNs, Firebase, Google APIs) are out of scope."""
+    want = urllib.parse.urlparse(target)
+    want_origin = (want.scheme, want.hostname, want.port or (443 if want.scheme == "https" else 80))
+    in_scope: list[dict[str, Any]] = []
+    out_scope: list[dict[str, Any]] = []
+    for a in alerts:
+        got = urllib.parse.urlparse(a.get("site") or a.get("url") or "")
+        origin = (got.scheme, got.hostname, got.port or (443 if got.scheme == "https" else 80))
+        (in_scope if origin == want_origin else out_scope).append(a)
+    return in_scope, out_scope
 
 
 def deduplicate_alerts(alerts: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -451,6 +511,7 @@ def deduplicate_alerts(alerts: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "confidence": a.get("confidence", ""),
                 "cweid": a.get("cweid", ""),
                 "module": map_alert_to_module(name),
+                "owasp_top10": map_alert_to_top10(a.get("cweid", ""), name),
                 "sample_url": a.get("url", ""),
                 "occurrences": occ,
                 "solution": (a.get("solution") or "").strip().replace("<p>", "").replace("</p>", " "),
@@ -476,11 +537,51 @@ def format_markdown(target: str, mode: str, engine: str, alerts: list[dict[str, 
         lines.append("No alerts reported by OWASP ZAP.")
         return "\n".join(lines)
 
-    lines.append("| Risk | Alert | Skill Module | Occurrences | Sample URL |")
-    lines.append("|:---|:---|:---|:---|:---|")
+    lines.append("| Risk | Alert | OWASP Top 10 | CWE | Skill Module | Occurrences | Sample URL |")
+    lines.append("|:---|:---|:---|:---|:---|:---|:---|")
     for a in alerts:
-        lines.append(f"| {a['risk']} | {a['alert']} | {a['module']} | {a['occurrences']} | `{a['sample_url']}` |")
+        lines.append(f"| {a['risk']} | {a['alert']} | {a.get('owasp_top10', '')} | {a.get('cweid', '')} | "
+                     f"{a['module']} | {a['occurrences']} | `{a['sample_url']}` |")
     return "\n".join(lines)
+
+
+def triage_report(args: argparse.Namespace) -> int:
+    path = Path(args.from_report)
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8", errors="replace"))
+    except (OSError, ValueError) as exc:
+        print(f"Error: cannot read ZAP JSON report '{path}': {exc}", file=sys.stderr)
+        return 2
+    if not isinstance(raw, dict) or "site" not in raw:
+        print(f"Error: '{path}' is not a ZAP JSON report (no 'site' list). Export it with the "
+              "traditional-json template.", file=sys.stderr)
+        return 2
+    raw_alerts = alerts_from_report(raw, args.target or "")
+    out_scope: list[dict[str, Any]] = []
+    if args.target:
+        try:
+            validate_url(args.target)
+        except ValueError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
+        raw_alerts, out_scope = split_by_scope(raw_alerts, args.target)
+    alerts = deduplicate_alerts(raw_alerts)
+    other_hosts = sorted({a.get("site") or a.get("url", "") for a in out_scope})
+    target = args.target or ", ".join(sorted({a.get("site", "") for a in raw_alerts})) or "(report)"
+    if args.format == "json":
+        print(json.dumps({"target": target, "mode": "report", "engine": "report", "complete": True,
+                          "source": str(path), "alerts": alerts, "out_of_scope_hosts": other_hosts}, indent=2))
+    else:
+        report = format_markdown(target, "report", f"report file {path.name}", alerts)
+        if other_hosts:
+            report += ("\n\nOut of scope (not counted, third-party or other hosts): "
+                       + ", ".join(f"`{h}`" for h in other_hosts))
+        print(report)
+    if args.fail_on != "none":
+        threshold = {"high": 0, "medium": 1, "low": 2}[args.fail_on]
+        if any(RISK_ORDER.get(a["risk"], 0) <= threshold for a in alerts):
+            return 1
+    return 0
 
 
 def main() -> int:
@@ -502,7 +603,13 @@ def main() -> int:
     parser.add_argument("--format", choices=("markdown", "json"), default="markdown", help="Output format")
     parser.add_argument("--fail-on", choices=("high", "medium", "low", "none"), default="none", help="Exit 1 if alerts meet severity threshold")
     parser.add_argument("--verbose", action="store_true", help="Print scan progress to stderr")
+    parser.add_argument("--from-report", metavar="JSON",
+                        help="Triage a ZAP JSON report the user exported (no scan is started). "
+                             "With --target, alerts on other hosts are listed as out of scope.")
     args = parser.parse_args()
+
+    if args.from_report:
+        return triage_report(args)
 
     env = check_environment(args.zap_url, args.api_key)
     if args.check:

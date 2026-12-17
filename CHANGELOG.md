@@ -2,9 +2,35 @@
 
 All notable changes to this project are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.5.0] - 2026-12-17
 
 ### Added
+- **Logged-in ZAP full scan, split workflow** (`references/zap-authenticated-full-scan.md`): the user starts ZAP
+  (Windows without Docker: daemon proxy, or `-cmd -autorun` with a plan) and the active scan; the agent crawls
+  through the proxy and triages the exported report. Scope check first (localhost automatic, staging confirmed by the user),
+  Flutter notes (semantics button, `ensureSemantics()` on 3.29+, `--web-renderer html` before), and a
+  troubleshooting table (Safe mode, home directory in use, connection refused, out-of-date warning,
+  `-addonupdate`).
+- `scripts/zap_proxy_crawl.py`: Playwright through the ZAP proxy (`<-loopback>` so `127.0.0.1` is not bypassed),
+  login from `TEST_USER` / `TEST_PASS` in the project's `.env` or the shell (never printed; warns if `.env` is
+  not git-ignored), go_router route discovery, `:param` samples,
+  hash or path URL strategy, sample form data, and a never-press list (delete, pay, logout, ...). Localhost is
+  in scope automatically (logged); a localhost port served by a tunnel (`ssh`, `kubectl port-forward`, ...)
+  needs `--confirm-owned`; other hosts need `--allow-host`. Optional `scripts/requirements-crawl.txt`.
+- `zap_web_scan.py --from-report`: triage a ZAP JSON report without scanning; alerts on other hosts (Firebase,
+  CDNs) are listed as out of scope; every alert gets an OWASP Top 10:2025 id from its CWE.
+- `templates/zap/full-scan-plan.yaml` and `templates/zap/active-scan-after-crawl.yaml` (Automation Framework).
+- **Firebase and Supabase backends, tested locally** (`references/baas-backend-testing.md`,
+  `scripts/backend_lab.py`): detect the stack, install what is missing after one yes, start the Firebase
+  emulators (always as a `demo-` project, so the cloud project is unreachable) or `supabase start`, create two
+  local lab users, run static checks (open rules, test-mode rules, auth-only rules, functions without token
+  checks, tables without RLS, `using (true)`, anon grants, `security definer` without `search_path`, service-role
+  keys in the client), write and run Firestore rules tests and pgTAP RLS tests, run `supabase db lint`, and write
+  anon and user ZAP plans for Functions, Edge Functions and the Supabase REST API. Each step is checkpointed in
+  `.security-skill/backend-lab/state.json` and `run` resumes where it stopped. Templates in
+  `templates/backend-tests/`.
+- `setup_tools.py` profile `baas`: Firebase CLI (npm), Supabase CLI (scoop bucket / brew tap), Docker,
+  Playwright; Java installs as Temurin through winget or brew.
 - **Mobile control set** for the tracker: the 20 columns of the mobile tracking sheet (Secure Storage ... Server-side
   Purchase / Payment Validation). `start` detects the stack read-only (Flutter / React Native / native, Android,
   iOS, Firebase, Supabase, WebView, platform channels, deep links, in-app purchases) and picks the mobile or web
@@ -13,6 +39,13 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   which backend applies.
 - Scanner rules link to their control automatically (`RULE_CONTROLS`), and `tracker_emit.py import-scan` adds
   the built-in scanner's JSON hits as needs-review findings to triage.
+
+### Fixed
+- `setup_tools.py`: an isolated-venv install that failed raised `NameError` instead of reporting the failure.
+
+### Changed
+- SKILL.md Step 5: the agent runs passive scans itself; for a full scan it hands the active-scan step to the
+  user instead of starting it.
 
 ## [0.4.1] - 2026-12-16
 
@@ -155,6 +188,7 @@ OWASP ZAP engine for DAST.
 - Apache-2.0 license (now detected by GitHub), CONTRIBUTING guide, security policy, OpenSSF Scorecard,
   SHA-pinned actions and a dependency-free CI with a self-scan gate.
 
+[0.5.0]: https://github.com/engrshoaibh/owasp-security-audit-skill/releases/tag/v0.5.0
 [0.4.1]: https://github.com/engrshoaibh/owasp-security-audit-skill/releases/tag/v0.4.1
 [0.4.0]: https://github.com/engrshoaibh/owasp-security-audit-skill/releases/tag/v0.4.0
 [0.3.0]: https://github.com/engrshoaibh/owasp-security-audit-skill/releases/tag/v0.3.0

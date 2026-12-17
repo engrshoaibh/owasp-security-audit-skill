@@ -316,7 +316,25 @@ Only for apps you own, running locally or on a staging server. Never production.
 1. **Start your app** (for example on `http://localhost:3000`).
 2. **Ask:** *"Run a passive ZAP scan on http://localhost:3000."*
    The agent runs OWASP ZAP for you (it needs Java 11+ and asks before installing ZAP).
-3. **For an active attack scan**, say so clearly: *"I own this staging server, run a full ZAP scan."*
+3. **For a full (active) scan**, say so clearly: *"I own this app on http://127.0.0.1:8690, set up a full ZAP scan
+   with login."* The work is split ([details](references/zap-authenticated-full-scan.md)):
+   - **You** start ZAP (on Windows, no Docker needed):
+     `zap.bat -daemon -host 127.0.0.1 -port 8080 -config mode=standard -config api.disablekey=true`
+   - **The agent** logs in through ZAP's proxy with a test account from `TEST_USER` / `TEST_PASS` in your
+     project's `.env` (git-ignored; the script reads it, the agent never prints it; never paste them in chat),
+     opens every route and fills the forms.
+   - **You** start the active scan with the command the agent gives you, and export the JSON report.
+   - **The agent** reads the report and maps each alert to OWASP Top 10 in your findings register.
+
+   The active scan sends real attack payloads, so the app's owner starts it. That is also why it works in
+   every AI tool: the agent never has to launch an attack itself.
+4. **Firebase or Supabase app?** Ask *"Test my Firebase backend locally"* (or Supabase). The agent runs
+   [`scripts/backend_lab.py`](references/baas-backend-testing.md): it installs what is missing (Firebase CLI,
+   Java, Supabase CLI, Docker, Playwright) after one yes, starts the emulators or `supabase start`, creates two
+   local test users, writes and runs Security Rules and RLS tests (signed-out, other user, owner), and prepares
+   ZAP plans for your Cloud Functions, Edge Functions and Supabase REST API. If it stops (a new terminal after an
+   install, Docker not started yet), run it again and it resumes where it stopped. Your cloud project is never
+   touched.
 
 ### G. Block insecure code in CI
 
@@ -433,6 +451,18 @@ python scripts/zap_web_scan.py --target http://localhost:3000 --mode baseline   
 python scripts/zap_web_scan.py --target http://localhost:8000/openapi.json --mode api --api-format openapi
 python scripts/zap_web_scan.py --target http://localhost:4000/graphql --mode api --api-format graphql
 python scripts/zap_web_scan.py --target http://localhost:3000 --mode full --confirm-authorized   # active attacks
+python scripts/zap_web_scan.py --from-report zap-full-report.json --target http://localhost:3000  # triage a report
+python scripts/zap_proxy_crawl.py --target http://127.0.0.1:8690 --routes-from lib --flutter \
+  --login-path /login --fill-forms                         # logged-in crawl through your running ZAP proxy
+```
+
+ZAP Automation Framework plans for the full scan: [`templates/zap/`](templates/zap/).
+
+```bash
+python scripts/backend_lab.py run                  # Firebase / Supabase backend on localhost; resumable
+python scripts/backend_lab.py run --install --write-tests
+python scripts/backend_lab.py status
+python scripts/backend_lab.py stop
 ```
 </details>
 

@@ -14,6 +14,9 @@ Evaluate ONLY the sections matching the confirmed stack.
 ---
 
 ## Module 8: Firebase Backend Security [SKIP IF NOT USING FIREBASE]
+
+> Dynamic testing of the rules, functions and RLS below runs against a local copy of the backend:
+> [baas-backend-testing.md](./baas-backend-testing.md) (`scripts/backend_lab.py`).
 - [ ] **8.1** Firestore Rules deny by default (`allow read, write: if false;`) and grant minimal scoped access (`request.auth != null`, `request.auth.uid == resource.data.ownerId`, tenant/role checks).
 - [ ] **8.2** Realtime Database rules restrict public reads/writes and validate data schema (`.validate`).
 - [ ] **8.3** Cloud Storage rules validate `request.auth`, ownership, max file size (`request.resource.size < ...`), and `request.resource.contentType`.

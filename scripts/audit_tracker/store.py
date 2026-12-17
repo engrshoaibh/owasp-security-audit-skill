@@ -109,13 +109,15 @@ class Store:
         return self.dir / f"{session_id}.json"
 
     def create(self, mode: str = "full", branch: str = "", commit: str = "",
-               controls: list[tuple[str, str]] | None = None) -> tuple[str, str]:
+               controls: list[tuple[str, str]] | None = None, control_set: str = "web",
+               stack: dict | None = None, applies: dict | None = None) -> tuple[str, str]:
         """New session; returns (session_id, write_key). The write key goes only to session.env."""
         with self._lock:
             ensure_ignored(self.project)
             sid = secrets.token_urlsafe(16)
             key = secrets.token_urlsafe(32)
-            snap = schema.new_snapshot(sid, str(self.project), self.project.name, mode, branch, commit, controls)
+            snap = schema.new_snapshot(sid, str(self.project), self.project.name, mode, branch, commit, controls,
+                                       control_set, stack, applies)
             base = json.loads(json.dumps(snap))
             doc = {"base": base, "events": [], "snapshot": snap}
             self._save(sid, doc)

@@ -9,6 +9,7 @@
   let last = null;
   let pollTimer = null;
   let live = false;
+  let showNA = false;
 
   function el(tag, cls, text) {
     const n = document.createElement(tag);
@@ -37,6 +38,7 @@
     $("project").textContent = s.project_name;
     document.title = "Audit · " + s.project_name;
     const meta = [];
+    if (s.stack && s.stack.summary) meta.push(s.stack.summary);
     if (s.branch) meta.push(s.branch + (s.commit ? " @ " + s.commit : ""));
     meta.push("mode " + s.mode);
     meta.push("session " + s.session_id.slice(0, 8));
@@ -102,8 +104,12 @@
     if (last) last.controls.forEach((c) => { prev[c.id] = c.effective; });
     clear(grid);
     let rated = 0;
+    let hidden = 0;
+    const inScope = s.controls.filter((c) => c.applies !== false);
     s.controls.forEach((c, i) => {
-      if (c.effective !== "Pending review") rated++;
+      const outOfStack = c.applies === false;
+      if (outOfStack && !showNA) { hidden++; return; }
+      if (!outOfStack && c.effective !== "Pending review") rated++;
       const box = el("div", "control v-" + valueClass(c.effective));
       if (last && prev[c.id] !== c.effective) box.classList.add("flash");
       const label = el("div", "c-label");
@@ -111,12 +117,22 @@
       label.appendChild(document.createTextNode(c.label));
       box.appendChild(label);
       box.appendChild(el("div", "c-value", c.effective));
+      if (c.hint && !outOfStack) box.appendChild(el("div", "c-hint", c.hint));
+      if (outOfStack) { box.classList.add("out"); box.appendChild(el("div", "c-hint", c.reason || "Not in this stack")); }
       if (c.finding_ids.length) box.appendChild(el("div", "c-ids", c.finding_ids.join(", ")));
       if (c.reason) box.title = c.reason;
       grid.appendChild(box);
     });
-    $("ctl-sum").textContent = rated + " of " + s.controls.length + " rated";
-    $("legend").textContent = "Worst open severity wins. Sheet order, " + s.controls.length + " columns.";
+    $("ctl-sum").textContent = rated + " of " + inScope.length + " rated";
+    const setName = { mobile: "Mobile app controls", web: "Web app controls", custom: "Custom controls" }[s.control_set] || "";
+    $("ctl-set").textContent = setName ? setName + " · " + s.controls.length + " sheet columns" : "";
+    const naCount = s.controls.length - inScope.length;
+    $("legend").textContent = "Worst open severity wins." + (naCount && !showNA
+      ? " " + naCount + " control" + (naCount > 1 ? "s" : "") + " not in this stack hidden (N/A in the sheet row)."
+      : "");
+    const t = $("toggle-na");
+    t.hidden = !naCount;
+    t.textContent = showNA ? "Hide not applicable" : "Show all " + s.controls.length;
   }
 
   function renderFindings(s) {
@@ -189,6 +205,8 @@
       if (!pollTimer) pollTimer = setInterval(poll, 3000);
     };
   }
+
+  $("toggle-na").addEventListener("click", () => { showNA = !showNA; if (last) { const s = last; last = null; render(s); } });
 
   $("copy-row").addEventListener("click", () => {
     fetch(api + "/sheet-row", { cache: "no-store" })

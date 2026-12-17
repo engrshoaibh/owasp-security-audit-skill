@@ -31,9 +31,13 @@
   </section>
 
   <section class="panel controls" aria-labelledby="ctl-h">
-    <div class="panel-head"><h2 id="ctl-h">Controls</h2><span class="sub" id="ctl-sum"></span></div>
+    <div class="panel-head">
+      <div><h2 id="ctl-h">Controls</h2><div class="set" id="ctl-set"></div></div>
+      <span class="sub" id="ctl-sum"></span>
+    </div>
     <div id="controls" class="control-grid"></div>
-    <div class="legend" id="legend"></div>
+    <div class="legend"><span id="legend"></span>
+      <button type="button" id="toggle-na" class="text-btn" hidden></button></div>
   </section>
 
   <section class="panel findings" aria-labelledby="find-h">

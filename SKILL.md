@@ -271,7 +271,7 @@ register's statuses instead of starting a new report, run the follow-up checks f
 
 Every audit mode (quick check, full audit, follow-up, DAST) has a live board: a small server bundled with this
 skill, bound to `127.0.0.1`, that shows the six steps as Done / In progress / Remaining / Skipped, the gates, the
-19 control columns of the tracking sheet, the findings feed, and a **Generate PDF** button. You are its only
+control columns of the tracking sheet for this kind of app, the findings feed, and a **Generate PDF** button. You are its only
 writer; the browser is read-only. Do not start it for the menu or for repo intake (menu 1), which stay read-only
 and fast, unless the user asks.
 
@@ -281,7 +281,7 @@ and fast, unless the user asks.
 python "$SKILL_DIR/scripts/audit_tracker_cli.py" start --project . --mode full    # quick | full | follow-up | dast
 ```
 
-It prints `TRACKER_URL=http://127.0.0.1:8765/s/<session_id>`. Give that URL to the user in your first reply of the
+It prints `TRACKER_URL=http://127.0.0.1:8765/s/<session_id>` and a `TRACKER_CONTROLS=` line. Give that URL to the user in your first reply of the
 mode ("Live progress: <url>"). If a tracker already runs for this project it is reused (same port, same session);
 `--new-session` starts a fresh board for a new full audit after a finalized one. State lives in
 `.security-skill/tracker/` in the project, which gets its own `.gitignore`; the write key stays in
@@ -298,17 +298,32 @@ python "$T" finding  --id F-1 --severity High --title "JWT signed with a constan
 python "$T" control  --id session_jwt --value High --findings F-1 --reason "weak signing key"
 python "$T" scan     --tool osv-scanner --summary "3 lockfiles, 2 reachable, 5 dev-only"
 python "$T" finalize --verdict "Not approved" --report SECURITY-AUDIT.md   # Approved | Approved with accepted risks
+python "$T" import-scan --file scan.json   # loophole_scanner --format json hits, added as "needs review" to triage
 ```
 
 Findings are upserted by id, so re-posting `F-1` with `--status fixed` or `dismissed` updates it. Control values
 are `Critical | High | Medium | Low | Fixed | Pending review | N/A`; the board shows the worst open severity among
-a control's linked findings, and `Fixed` once they are all closed. The 19 controls, in sheet order:
-Security Rules; Storage Access; API Keys; Authentication & MFA; Access Control (Roles / IDOR); Session & JWT
-Handling; Input Validation (SQLi / XSS / Injection); CSRF Protection; Security Headers (CSP, HSTS, X-Frame); HTTPS /
-TLS Config; CORS Policy; Rate Limiting & Brute Force; Secrets in Env (no .env / keys in frontend); Password Hashing
-& Crypto; File Upload Security; SSRF Protection; Security Misconfig (debug mode, default creds); Dependency
-Vulnerabilities (npm audit); Error Handling, Logging & Monitoring (ids in
-[report-format.md](./references/report-format.md#4-live-tracker-session)). Use `--id` or the label.
+a control's linked findings, and `Fixed` once they are all closed. A finding posted with `--rule <rule id>` (for
+example `MOB-06`, `INJ-01`, `osv:GHSA-...`) is linked to its control automatically; `--control` overrides it.
+
+**Control sets by stack.** `start` reads the manifests (read-only) and picks the set:
+
+- **Mobile** (Flutter, React Native, native Android / iOS), 20 columns: Secure Storage, Hardcoded API Keys /
+  Secrets, Code Obfuscation, Release Build, SSL / Certificate Pinning, HTTPS Only, Auth & Token Handling, Backend
+  Rules (Firebase / Supabase RLS), Firebase App Check / API Abuse, Input Validation & WebView Security, Platform
+  Channel Security, Root / Jailbreak & Tamper Detection, Android Manifest, iOS ATS & Info.plist, App Permissions,
+  Sensitive Data in Logs, Deep Link Validation, Screenshot / Clipboard Protection, Dependency Vulnerabilities,
+  Server-side Purchase / Payment Validation.
+- **Web** (everything else), 19 columns: Security Rules through Error Handling, Logging & Monitoring.
+
+Controls that do not fit the detected stack start as `N/A` with the reason, and the board hides them (the sheet
+row still has every column): iOS ATS without an iOS target, Android Manifest without Android, Backend Rules and
+App Check without Firebase or Supabase, Platform Channels without channel code, Deep Links without URL schemes or
+link packages, Purchase Validation without an in-app purchase or payment SDK. If you find the control does apply
+(for example a deep link the detector missed), rate it: any value other than `N/A` brings it back. Force a set
+with `--profile web|mobile`, or pass the team's own columns with `--controls file.json`. Full column labels, ids
+and the rule-to-control map are in
+[report-format.md](./references/report-format.md#4-live-tracker-session). Use `--id` or the label.
 
 ```text
 Tracker contract
@@ -316,7 +331,8 @@ Tracker contract
 - Emit step when a Step 1-6 status changes, gate when the user answers a gate.
 - Emit control when a sheet control is rated or re-rated.
 - Emit finding when a finding is confirmed, fixed, downgraded or dismissed (with the reason).
-- Emit scan after each tool run, with what it covered.
+- Emit scan after each tool run, with what it covered; `import-scan` the built-in scanner's JSON, then triage
+  each imported hit (confirm with a severity and `--status open`, or `dismissed` with the reason).
 - Never put secrets in events; mask like chat (the tracker masks again, but do not rely on it).
 - Finalize before saying the audit is complete; then offer the PDF (the Generate PDF button on the board).
 - Never email, upload or attach the PDF anywhere; it stays on the user's machine.

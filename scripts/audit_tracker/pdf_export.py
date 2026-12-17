@@ -77,6 +77,7 @@ def render_html(snap: dict) -> str:
     verdict = snap["verdict"] or "Not finalized"
     vclass = {"Approved": "ok", "Approved with accepted risks": "warn"}.get(snap["verdict"], "bad")
     values = {
+        "stack": (_e(snap["stack"]["summary"]) + " · ") if snap.get("stack", {}).get("summary") else "",
         "project": _e(snap["project_name"]), "branch": _e(snap.get("branch") or "n/a"),
         "commit": _e(snap.get("commit") or "n/a"), "mode": _e(snap["mode"]), "started": _e(snap["started_at"]),
         "updated": _e(snap["updated_at"]), "session": _e(snap["session_id"][:8]), "verdict": _e(verdict),
@@ -121,6 +122,7 @@ def _text_lines(snap: dict) -> list[tuple[str, str]]:
         ("muted", f"Branch {m(snap.get('branch') or 'n/a')} | commit {m(snap.get('commit') or 'n/a')} | "
                   f"mode {snap['mode']} | session {snap['session_id'][:8]}"),
         ("muted", f"Started {snap['started_at']} | updated {snap['updated_at']}"),
+        ("muted", f"Stack: {m(snap['stack']['summary'])}" if snap.get("stack", {}).get("summary") else ""),
         ("t", ""),
         ("b", f"Verdict: {snap['verdict'] or 'Not finalized'}"),
         ("t", f"Critical {c['Critical']} | High {c['High']} | Medium {c['Medium']} | Low {c['Low']} | "

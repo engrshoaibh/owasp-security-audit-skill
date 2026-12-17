@@ -36,7 +36,7 @@ GATE_STATUSES = ("pending", "approved", "declined", "done")
 
 # The 19 control columns of the tracking sheet ("Apps Security" sheet, columns D to V), in sheet order.
 # `start --controls <file.json>` replaces them for a team whose sheet uses other columns.
-CONTROLS: list[tuple[str, str]] = [
+WEB_CONTROLS: list[tuple[str, str]] = [
     ("security_rules", "Security Rules"),
     ("storage_access", "Storage Access"),
     ("api_keys", "API Keys"),
@@ -57,6 +57,74 @@ CONTROLS: list[tuple[str, str]] = [
     ("dependencies", "Dependency Vulnerabilities (npm audit)"),
     ("error_logging", "Error Handling, Logging & Monitoring"),
 ]
+# The 20 control columns of the mobile tracking sheet (Flutter / Android / iOS apps), in sheet order.
+MOBILE_CONTROLS: list[tuple[str, str]] = [
+    ("secure_storage", "Secure Storage (no secrets in SharedPrefs)"),
+    ("hardcoded_secrets", "Hardcoded API Keys / Secrets"),
+    ("obfuscation", "Code Obfuscation (--obfuscate)"),
+    ("release_build", "Release Build (debug flags off)"),
+    ("cert_pinning", "SSL / Certificate Pinning"),
+    ("https_only", "HTTPS Only (no cleartext traffic)"),
+    ("auth_tokens", "Auth & Token Handling"),
+    ("backend_rules", "Backend Rules (Firebase / Supabase RLS)"),
+    ("app_check", "Firebase App Check / API Abuse"),
+    ("input_webview", "Input Validation & WebView Security"),
+    ("platform_channels", "Platform Channel Security"),
+    ("tamper_detection", "Root / Jailbreak & Tamper Detection"),
+    ("android_manifest", "Android Manifest (exported, backup, debuggable)"),
+    ("ios_ats", "iOS ATS & Info.plist"),
+    ("permissions", "App Permissions (least privilege)"),
+    ("sensitive_logs", "Sensitive Data in Logs"),
+    ("deep_links", "Deep Link Validation"),
+    ("screen_protection", "Screenshot / Clipboard Protection"),
+    ("dependencies", "Dependency Vulnerabilities (pub outdated)"),
+    ("purchase_validation", "Server-side Purchase / Payment Validation"),
+]
+CONTROL_SETS = {"web": WEB_CONTROLS, "mobile": MOBILE_CONTROLS}
+CONTROLS = WEB_CONTROLS  # default set (kept for callers of the 0.4 API)
+
+# Which control a scanner rule fills in, per control set. Keys are exact rule ids, tool prefixes
+# ("osv" for "osv:GHSA-..."), or rule families ("INJ" for INJ-01..03). Unmapped rules link to no control.
+RULE_CONTROLS: dict[str, dict[str, str]] = {
+    "web": {
+        "SEC": "secrets", "SEC-06": "api_keys", "SEC-05": "session_jwt", "JWT": "session_jwt",
+        "COOKIE": "session_jwt", "WEB-01": "session_jwt", "WEB-02": "secrets", "MOB-05": "secrets", "GIT": "secrets",
+        "TLS": "transport_tls", "MOB-01": "transport_tls", "MOB-06": "transport_tls", "CORS": "cors",
+        "DBG": "misconfig", "MOB-02": "misconfig", "MOB-03": "misconfig", "DOCKER": "misconfig", "GHA-01": "misconfig",
+        "GHA-02": "misconfig", "INJ": "input_validation", "XSS": "input_validation", "NOSQL": "input_validation",
+        "SSTI": "input_validation", "XXE": "input_validation", "DESER": "input_validation",
+        "PATH": "input_validation", "REDIR": "input_validation", "MASS": "access_control", "CRYPTO": "crypto",
+        "BAAS": "security_rules", "MOB-04": "storage_access", "SSRF": "ssrf", "GHA-03": "dependencies",
+        "LLM-01": "dependencies", "LLM-02": "dependencies", "osv": "dependencies", "npm-audit": "dependencies",
+        "pip-audit": "dependencies", "trivy": "dependencies", "dependency-check": "dependencies",
+        "gitleaks": "secrets", "trufflehog": "secrets",
+    },
+    "mobile": {
+        "MOB-04": "secure_storage", "WEB-01": "secure_storage", "CRYPTO-02": "secure_storage",
+        "CRYPTO-03": "secure_storage", "SEC": "hardcoded_secrets", "MOB-05": "hardcoded_secrets",
+        "WEB-02": "hardcoded_secrets", "GIT": "hardcoded_secrets", "DBG": "release_build",
+        "TLS": "cert_pinning", "MOB-01": "https_only", "JWT": "auth_tokens", "SEC-05": "auth_tokens",
+        "COOKIE": "auth_tokens", "CRYPTO-01": "auth_tokens", "BAAS": "backend_rules", "CORS": "app_check",
+        "SSRF": "app_check", "INJ": "input_webview", "XSS": "input_webview", "NOSQL": "input_webview",
+        "SSTI": "input_webview", "XXE": "input_webview", "DESER": "input_webview", "PATH": "input_webview",
+        "REDIR": "input_webview", "MOB-02": "android_manifest", "MOB-03": "android_manifest",
+        "MOB-06": "ios_ats", "GHA-03": "dependencies", "LLM-01": "dependencies", "LLM-02": "dependencies",
+        "osv": "dependencies", "pub-outdated": "dependencies", "npm-audit": "dependencies", "trivy": "dependencies",
+        "gitleaks": "hardcoded_secrets", "trufflehog": "hardcoded_secrets",
+    },
+}
+
+
+def rule_control(control_set: str, rule_id: str) -> str:
+    """The control a scanner rule belongs to in this set, or ''."""
+    table = RULE_CONTROLS.get(control_set, {})
+    rid = (rule_id or "").strip()
+    for key in (rid, rid.split(":", 1)[0], rid.split("-", 1)[0]):
+        if key in table:
+            return table[key]
+    return ""
+
+
 CONTROL_VALUES = ("Critical", "High", "Medium", "Low", "Fixed", "Pending review", "N/A")
 DEFAULT_CONTROL_VALUE = "Pending review"
 
@@ -152,9 +220,24 @@ def normalize_controls(spec: Any) -> list[tuple[str, str]]:
 
 
 def new_snapshot(session_id: str, project: str, project_name: str, mode: str = "full",
-                 branch: str = "", commit: str = "", controls: list[tuple[str, str]] | None = None) -> dict:
+                 branch: str = "", commit: str = "", controls: list[tuple[str, str]] | None = None,
+                 control_set: str = "web", stack: dict | None = None,
+                 applies: dict[str, tuple[bool, str]] | None = None) -> dict:
+    """`controls` (a custom list) wins over `control_set`. `applies` marks controls outside the stack as N/A."""
     ts = now_iso()
-    controls = controls or CONTROLS
+    if controls:
+        control_set = "custom"
+    else:
+        control_set = control_set if control_set in CONTROL_SETS else "web"
+        controls = CONTROL_SETS[control_set]
+    applies = applies or {}
+
+    def control(cid: str, label: str) -> dict:
+        ok, text = applies.get(cid, (True, ""))
+        value = DEFAULT_CONTROL_VALUE if ok else "N/A"
+        return {"id": cid, "label": label, "value": value, "finding_ids": [], "reason": "" if ok else text,
+                "hint": text if ok else "", "applies": ok, "effective": value, "updated_at": ""}
+
     return {
         "schema_version": SCHEMA_VERSION,
         "session_id": session_id,
@@ -173,8 +256,9 @@ def new_snapshot(session_id: str, project: str, project_name: str, mode: str = "
                   for sid, label in STEPS],
         "gates": [{"id": gid, "label": label, "step": step, "status": "pending", "note": "", "updated_at": ""}
                   for gid, label, step in GATES],
-        "controls": [{"id": cid, "label": label, "value": DEFAULT_CONTROL_VALUE, "finding_ids": [], "reason": "",
-                      "effective": DEFAULT_CONTROL_VALUE, "updated_at": ""} for cid, label in controls],
+        "control_set": control_set,
+        "stack": stack or {},
+        "controls": [control(cid, label) for cid, label in controls],
         "findings": [],
         "scans": [],
         "counts": {"Critical": 0, "High": 0, "Medium": 0, "Low": 0, "Needs review": 0, "Fixed": 0, "Dismissed": 0},
@@ -218,6 +302,8 @@ def derive(snapshot: dict) -> dict:
         linked = [findings[i] for i in c["finding_ids"] if i in findings]
         open_sev = [f["severity"] for f in linked if f["status"] == "open"]
         explicit = c["value"]
+        if linked:
+            c["applies"] = True
         if open_sev:
             worst = max(open_sev, key=SEV_RANK.__getitem__)
             if explicit in SEV_RANK and SEV_RANK[explicit] > SEV_RANK[worst]:
@@ -299,6 +385,10 @@ def apply_event(snapshot: dict, event: dict) -> dict:
                  "reason": clean_text(data.get("reason"), "reason")}
         control.update(value=value, finding_ids=clean["finding_ids"],
                        reason=clean["reason"] or control["reason"], updated_at=ts)
+        if value != "N/A":
+            control["applies"] = True  # the agent rated it, so it is in scope after all
+        elif clean["reason"]:
+            control["applies"] = False
 
     elif etype == "finding.upserted":
         fid = str(data.get("id", ""))
@@ -328,6 +418,10 @@ def apply_event(snapshot: dict, event: dict) -> dict:
         if not existing:
             snapshot["findings"].append(base)
         # A finding may name its control; link it so the control column reflects it.
+        if not clean.get("control") and clean.get("rule_id"):
+            mapped = rule_control(snapshot.get("control_set", "web"), clean["rule_id"])
+            if mapped and not any(fid in c["finding_ids"] for c in snapshot["controls"]):
+                clean["control"] = mapped
         if clean.get("control"):
             control = resolve_control(snapshot, clean["control"])
             if control and fid not in control["finding_ids"]:

@@ -9,6 +9,7 @@
   python tracker_emit.py scan     --tool gitleaks --summary "dir + git: 2 hits, 1 confirmed"
   python tracker_emit.py finalize --verdict "Not approved" --report SECURITY-AUDIT.md
   python tracker_emit.py mode     --mode follow-up
+  python tracker_emit.py import-scan --file scan.json   # loophole_scanner --format json hits, as "needs review"
 
 The active session is read from <project>/.security-skill/tracker/current.json (searched from --project, default
 the current folder, upward). The write key comes from session.env next to it and is never printed.
@@ -68,10 +69,38 @@ def build_event(args) -> tuple[str, dict]:
         return "events", {"type": "session.started", "data": {"mode": args.mode}}
     if c == "finalize":
         return "finalize", {"verdict": args.verdict, "report_path": args.report or ""}
+    if c == "import-scan":
+        return "events", scan_events(Path(args.file), args.tool)
     raise SystemExit(f"unknown command {c}")
 
 
-def emit(project_hint: Path, endpoint: str, body: dict) -> tuple[int, str]:
+def scan_events(path: Path, tool: str) -> list[dict]:
+    """Scanner hits as findings with status needs_review (leads, not verdicts: triage confirms or dismisses them).
+    Ids come from the scanner's fingerprint, so a re-import updates instead of duplicating. Each hit's rule id
+    links it to its control in the session's control set."""
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
+    hits = data.get("findings", []) if isinstance(data, dict) else []
+    events = []
+    for h in hits:
+        if not isinstance(h, dict) or h.get("severity") not in schema.SEVERITIES:
+            continue
+        fp = str(h.get("fingerprint") or f"{h.get('rule_id')}:{h.get('file')}:{h.get('line')}")
+        fid = "S-" + "".join(ch for ch in fp if ch.isalnum())[:12]
+        where = f"{h.get('file', '')}:{h.get('line', '')}".strip(":")
+        events.append({"type": "finding.upserted", "data": {
+            "id": fid, "severity": h["severity"], "title": h.get("title") or h.get("rule_id") or "scanner hit",
+            "status": "needs_review", "where": where, "rule_id": h.get("rule_id", ""), "cwe": h.get("cwe", ""),
+            "owasp": ", ".join(h.get("owasp") or []), "confidence": h.get("confidence", ""),
+            "reason": "scanner hit, not triaged yet"}})
+    summary = data.get("summary", {}) if isinstance(data, dict) else {}
+    events.append({"type": "scan.recorded", "data": {
+        "tool": tool, "summary": f"{len(events)} hits imported for triage" + (
+            f" (Critical {summary.get('critical', 0)}, High {summary.get('high', 0)}, "
+            f"Medium {summary.get('medium', 0)}, Low {summary.get('low', 0)})" if summary else "")}})
+    return events
+
+
+def emit(project_hint: Path, endpoint: str, body) -> tuple[int, str]:
     if os.environ.get("SECURITY_SKILL_NO_TRACKER", "") not in ("", "0"):
         return 0, "tracker disabled"
     project = find_project(project_hint)
@@ -82,10 +111,12 @@ def emit(project_hint: Path, endpoint: str, body: dict) -> tuple[int, str]:
     if not sid or not key:
         return 0, "no tracker session"
     server = running_server(store)
+    batches = [body[i:i + 100] for i in range(0, len(body), 100)] if isinstance(body, list) else [body]
     if server:
         url = f"http://{url_host(server.get('host', '127.0.0.1'))}:{server['port']}/api/s/{sid}/{endpoint}"
         try:
-            status, data = http("POST", url, body, key=key)
+            for batch in batches:
+                status, data = http("POST", url, batch, key=key)
             return 0, f"ok seq={data.get('seq')}"
         except urllib.error.HTTPError as exc:
             try:
@@ -95,9 +126,11 @@ def emit(project_hint: Path, endpoint: str, body: dict) -> tuple[int, str]:
             return 1, f"tracker refused the update ({exc.code}): {msg}"
         except (OSError, ValueError):
             pass  # fall through to the file
-    event = {"type": "session.finalized", "data": body} if endpoint == "finalize" else body
+    events = [{"type": "session.finalized", "data": body}] if endpoint == "finalize" else \
+        (body if isinstance(body, list) else [body])
     try:
-        normalized, _ = store.append(sid, event)
+        for event in events:
+            normalized, _ = store.append(sid, event)
     except schema.EventError as exc:
         return 1, f"tracker refused the update: {exc}"
     except KeyError:
@@ -149,12 +182,20 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("mode", help="switch the session mode")
     p.add_argument("--mode", required=True, choices=schema.MODES)
 
+    p = sub.add_parser("import-scan", help="add loophole_scanner JSON hits as findings to triage")
+    p.add_argument("--file", required=True, help="output of loophole_scanner.py --format json")
+    p.add_argument("--tool", default="loophole_scanner")
+
     p = sub.add_parser("finalize", help="set the verdict and freeze the steps")
     p.add_argument("--verdict", required=True, choices=schema.VERDICTS)
     p.add_argument("--report", help="path of SECURITY-AUDIT.md if written")
 
     args = ap.parse_args(argv)
-    endpoint, body = build_event(args)
+    try:
+        endpoint, body = build_event(args)
+    except (OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     code, msg = emit(Path(args.project), endpoint, body)
     if not args.quiet or code:
         print(msg, file=sys.stderr if code else sys.stdout)

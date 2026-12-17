@@ -26,7 +26,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from audit_tracker import schema  # noqa: E402
+from audit_tracker import schema, stack  # noqa: E402
 from audit_tracker.store import Store, tracker_dir  # noqa: E402
 
 DEFAULT_PORT = 8765
@@ -143,7 +143,10 @@ def cmd_start(args) -> int:
             print(f"error: --controls: {exc}", file=sys.stderr)
             return 2
         mode = args.mode or "full"
-        sid, _ = store.create(mode, branch, commit, controls)
+        detected = stack.detect(project)
+        control_set = detected["profile"] if args.profile == "auto" else args.profile
+        applies = stack.applicability(control_set, detected)
+        sid, _ = store.create(mode, branch, commit, controls, control_set, detected, applies)
         store.append(sid, {"type": "session.started", "data": {"mode": mode, "branch": branch, "commit": commit}})
     elif args.mode and store.snapshot(sid)["mode"] != args.mode:
         store.append(sid, {"type": "session.started", "data": {"mode": args.mode}})
@@ -168,6 +171,10 @@ def cmd_start(args) -> int:
     url = f"http://{url_host(host)}:{port}/s/{sid}"
     store.write_current(url=url)
     print(f"TRACKER_URL={url}")
+    snap = store.snapshot(sid)
+    na = sum(1 for c in snap["controls"] if not c.get("applies", True))
+    print(f"TRACKER_CONTROLS={snap.get('control_set', 'web')} ({len(snap['controls'])} columns, {na} not in stack)"
+          + (f"; stack: {snap['stack']['summary']}" if snap.get("stack", {}).get("summary") else ""))
     if args.verbose:
         print(f"session {sid[:8]} for {project} ({'new' if new else 'resumed'}); stop with: "
               f"python {Path(__file__).name} stop --project {project}", file=sys.stderr)
@@ -263,7 +270,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--mode", choices=schema.MODES, help="quick, full, follow-up or dast (default: full for a "
                    "new session; a resumed session keeps its mode unless given)")
     p.add_argument("--new-session", action="store_true", help="start a fresh session instead of resuming")
-    p.add_argument("--controls", help="JSON file with the sheet's control columns (default: the 19 built in)")
+    p.add_argument("--profile", choices=("auto", "web", "mobile"), default="auto",
+                   help="control set: web (19 columns) or mobile (20 columns); auto picks from the detected stack")
+    p.add_argument("--controls", help="JSON file with custom control columns (overrides --profile)")
     p.add_argument("--no-tracker", action="store_true", help="do nothing (headless / CI runs)")
     p.add_argument("--verbose", action="store_true")
     p.set_defaults(func=cmd_start)

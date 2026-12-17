@@ -2,7 +2,7 @@
 
 All notable changes to this project are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.5.0] - 2026-12-17
 
 ### Added
 - **Logged-in ZAP full scan, split workflow** (`references/zap-authenticated-full-scan.md`): the user starts ZAP
@@ -31,6 +31,14 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   `templates/backend-tests/`.
 - `setup_tools.py` profile `baas`: Firebase CLI (npm), Supabase CLI (scoop bucket / brew tap), Docker,
   Playwright; Java installs as Temurin through winget or brew.
+- **Mobile control set** for the tracker: the 20 columns of the mobile tracking sheet (Secure Storage ... Server-side
+  Purchase / Payment Validation). `start` detects the stack read-only (Flutter / React Native / native, Android,
+  iOS, Firebase, Supabase, WebView, platform channels, deep links, in-app purchases) and picks the mobile or web
+  set (`--profile` to force it). Controls that do not fit the stack start as N/A with the reason and are hidden
+  on the board ("Show all" brings them back); the sheet row keeps every column. Backend Rules and App Check show
+  which backend applies.
+- Scanner rules link to their control automatically (`RULE_CONTROLS`), and `tracker_emit.py import-scan` adds
+  the built-in scanner's JSON hits as needs-review findings to triage.
 
 ### Fixed
 - `setup_tools.py`: an isolated-venv install that failed raised `NameError` instead of reporting the failure.
@@ -180,6 +188,7 @@ OWASP ZAP engine for DAST.
 - Apache-2.0 license (now detected by GitHub), CONTRIBUTING guide, security policy, OpenSSF Scorecard,
   SHA-pinned actions and a dependency-free CI with a self-scan gate.
 
+[0.5.0]: https://github.com/engrshoaibh/owasp-security-audit-skill/releases/tag/v0.5.0
 [0.4.1]: https://github.com/engrshoaibh/owasp-security-audit-skill/releases/tag/v0.4.1
 [0.4.0]: https://github.com/engrshoaibh/owasp-security-audit-skill/releases/tag/v0.4.0
 [0.3.0]: https://github.com/engrshoaibh/owasp-security-audit-skill/releases/tag/v0.3.0

@@ -3,4 +3,4 @@
 Entry points: scripts/audit_tracker_cli.py (start / status / stop) and scripts/tracker_emit.py (agent updates).
 """
 
-__version__ = "0.4.1"
+__version__ = "0.5.0"

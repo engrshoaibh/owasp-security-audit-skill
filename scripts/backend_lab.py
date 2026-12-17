@@ -465,7 +465,7 @@ def start_background(cmd: list[str], cwd: Path, log_path: Path) -> int:
         kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP | 0x00000008  # DETACHED_PROCESS
     else:
         kwargs["start_new_session"] = True
-    logf = open(log_path, "ab")  # noqa: SIM115 - handed to the child process
+    logf = open(log_path, "wb")  # noqa: SIM115 - handed to the child; fresh log per start
     proc = subprocess.Popen(full, cwd=str(cwd), stdout=logf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                             env={**os.environ, "GOOGLE_APPLICATION_CREDENTIALS": ""}, **kwargs)
     return proc.pid

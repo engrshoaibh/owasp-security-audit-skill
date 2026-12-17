@@ -324,6 +324,13 @@ Only for apps you own, running locally or on a staging server. Never production.
 
    The active scan sends real attack payloads, so the app's owner starts it. That is also why it works in
    every AI tool: the agent never has to launch an attack itself.
+4. **Firebase or Supabase app?** Ask *"Test my Firebase backend locally"* (or Supabase). The agent runs
+   [`scripts/backend_lab.py`](references/baas-backend-testing.md): it installs what is missing (Firebase CLI,
+   Java, Supabase CLI, Docker, Playwright) after one yes, starts the emulators or `supabase start`, creates two
+   local test users, writes and runs Security Rules and RLS tests (signed-out, other user, owner), and prepares
+   ZAP plans for your Cloud Functions, Edge Functions and Supabase REST API. If it stops (a new terminal after an
+   install, Docker not started yet), run it again and it resumes where it stopped. Your cloud project is never
+   touched.
 
 ### G. Block insecure code in CI
 
@@ -446,6 +453,13 @@ python scripts/zap_proxy_crawl.py --target http://127.0.0.1:8690 --routes-from l
 ```
 
 ZAP Automation Framework plans for the full scan: [`templates/zap/`](templates/zap/).
+
+```bash
+python scripts/backend_lab.py run                  # Firebase / Supabase backend on localhost; resumable
+python scripts/backend_lab.py run --install --write-tests
+python scripts/backend_lab.py status
+python scripts/backend_lab.py stop
+```
 </details>
 
 <details>

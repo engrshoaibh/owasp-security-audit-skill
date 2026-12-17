@@ -31,7 +31,7 @@ jobs:
 
       - name: Syntax & Compilation check
         run: |
-          python -m py_compile scripts/loophole_scanner.py scripts/setup_tools.py scripts/zap_web_scan.py scripts/zap_proxy_crawl.py scripts/secure_start.py scripts/repo_intake.py scripts/audit_tracker_cli.py scripts/tracker_emit.py scripts/audit_tracker/*.py
+          python -m py_compile scripts/loophole_scanner.py scripts/setup_tools.py scripts/zap_web_scan.py scripts/zap_proxy_crawl.py scripts/backend_lab.py scripts/secure_start.py scripts/repo_intake.py scripts/audit_tracker_cli.py scripts/tracker_emit.py scripts/audit_tracker/*.py
 
       - name: Test Tool Preflight Check
         run: |
@@ -85,3 +85,4 @@ jobs:
         run: |
           python scripts/zap_web_scan.py --help
           python scripts/zap_proxy_crawl.py --help
+          python scripts/backend_lab.py --help

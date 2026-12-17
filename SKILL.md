@@ -472,6 +472,17 @@ python "$SKILL_DIR/scripts/zap_proxy_crawl.py" --target <url> --routes-from lib 
 python "$SKILL_DIR/scripts/zap_web_scan.py" --from-report <zap-full-report.json> --target <url> --format json
 ```
 
+**Firebase or Supabase backend.** The SDK talks to the cloud project, which is never scanned. Run the same
+backend locally and test it with [baas-backend-testing.md](./references/baas-backend-testing.md):
+`backend_lab.py run` detects the stack, installs what is missing (after one yes), starts the emulators or
+`supabase start`, creates two local lab users, writes and runs rules / RLS tests (after one yes), and writes
+ZAP plans for the local backend. It saves each step and resumes where it stopped. Starting the local backend
+needs no extra question.
+
+```bash
+python "$SKILL_DIR/scripts/backend_lab.py" run [--install] [--write-tests]   # repeat until no step is blocked
+```
+
 Do not start the active scan yourself, and never reword or split a request to get an AI tool to run one it
 declined: give the user the phase 3 commands. (`zap_web_scan.py --mode full --confirm-authorized` stays
 available for the user's own terminal or CI.)
@@ -500,6 +511,7 @@ dev URL, and never file a production CSP bug from a dev-server scan alone.
    - [infra-cloud-cicd.md](./references/infra-cloud-cicd.md): Docker, Kubernetes, CI/CD, Terraform, serverless
    - [toolbox-loophole-scanners.md](./references/toolbox-loophole-scanners.md): extra tools and attack-chain playbooks
    - [zap-authenticated-full-scan.md](./references/zap-authenticated-full-scan.md): logged-in ZAP full scan (user-started), ZAP troubleshooting
+   - [baas-backend-testing.md](./references/baas-backend-testing.md): Firebase / Supabase backend run locally (emulators, rules and RLS tests, backend ZAP plans)
    - [access-control-review.md](./references/access-control-review.md): always (IDOR/BOLA/BFLA procedure)
    - [owasp-mapping.md](./references/owasp-mapping.md): category lookup for tagging findings
 2. **Review access control by hand** with [access-control-review.md](./references/access-control-review.md).

@@ -20,6 +20,20 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - `zap_web_scan.py --from-report`: triage a ZAP JSON report without scanning; alerts on other hosts (Firebase,
   CDNs) are listed as out of scope; every alert gets an OWASP Top 10:2025 id from its CWE.
 - `templates/zap/full-scan-plan.yaml` and `templates/zap/active-scan-after-crawl.yaml` (Automation Framework).
+- **Firebase and Supabase backends, tested locally** (`references/baas-backend-testing.md`,
+  `scripts/backend_lab.py`): detect the stack, install what is missing after one yes, start the Firebase
+  emulators (always as a `demo-` project, so the cloud project is unreachable) or `supabase start`, create two
+  local lab users, run static checks (open rules, test-mode rules, auth-only rules, functions without token
+  checks, tables without RLS, `using (true)`, anon grants, `security definer` without `search_path`, service-role
+  keys in the client), write and run Firestore rules tests and pgTAP RLS tests, run `supabase db lint`, and write
+  anon and user ZAP plans for Functions, Edge Functions and the Supabase REST API. Each step is checkpointed in
+  `.security-skill/backend-lab/state.json` and `run` resumes where it stopped. Templates in
+  `templates/backend-tests/`.
+- `setup_tools.py` profile `baas`: Firebase CLI (npm), Supabase CLI (scoop bucket / brew tap), Docker,
+  Playwright; Java installs as Temurin through winget or brew.
+
+### Fixed
+- `setup_tools.py`: an isolated-venv install that failed raised `NameError` instead of reporting the failure.
 
 ### Changed
 - SKILL.md Step 5: the agent runs passive scans itself; for a full scan it hands the active-scan step to the

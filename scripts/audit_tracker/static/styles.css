@@ -117,7 +117,15 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .control.v-NA .c-value { color: var(--faint); background: transparent; padding-left: 0; font-weight: 500; }
 .control.flash { animation: flash 1.4s ease; }
 @keyframes flash { from { box-shadow: 0 0 0 3px rgba(31, 111, 235, .35); } to { box-shadow: 0 0 0 0 transparent; } }
-.legend { margin-top: 14px; color: var(--muted); font-size: 12px; }
+.legend { margin-top: 14px; color: var(--muted); font-size: 12px; display: flex; gap: 8px; align-items: baseline;
+  flex-wrap: wrap; }
+.set { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.control .c-hint { font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
+.control.out { background: var(--surface-2); border-style: dashed; }
+.control.out .c-label { color: var(--faint); }
+.text-btn { border: 0; background: none; box-shadow: none; padding: 0; color: var(--accent); font-size: 12px;
+  font-weight: 600; }
+.text-btn:hover { background: none; text-decoration: underline; }
 
 /* Findings */
 .feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px;

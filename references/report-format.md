@@ -174,6 +174,10 @@ Events (`POST /api/s/<id>/events` with header `X-Tracker-Write-Key`; one object 
 | `scan.recorded` | `tool`, `summary` (one row per tool; a re-run replaces it) |
 | `session.finalized` | `verdict` (`Not approved` / `Approved with accepted risks` / `Approved`), `report_path` (also `POST /api/s/<id>/finalize`) |
 
+The snapshot also carries `control_set` (`web`, `mobile` or `custom`), `stack` (detected `features` and a
+one-line `summary`) and, per control, `applies` (false when outside the stack) and `hint` (for example
+"Supabase RLS" on Backend Rules).
+
 Rules: findings are upserted by `id`; text is cut to one line and secret-looking strings are masked on arrival;
 after `session.finalized` the steps and gates are frozen (HTTP 409) but findings, controls and the verdict can
 still change for follow-up retests. Read endpoints: `GET /s/<id>` (dashboard), `/api/s/<id>` (snapshot JSON),
@@ -183,9 +187,14 @@ still change for follow-up retests. Read endpoints: `GET /s/<id>` (dashboard), `
 ### Sheet row contract
 
 `/api/s/<id>/sheet-row` and the **Copy sheet row** button return the controls' effective values, tab-separated,
-in this order (19 columns, the same as columns D to V of the team's "Apps Security" sheet). Each value is one of `Critical | High | Medium | Low | Fixed | Pending review | N/A`.
+in sheet order. `start` picks the control set from the detected stack (`--profile web|mobile` to force it): the
+**web** set has 19 columns (columns D to V of the team's "Apps Security" sheet), the **mobile** set 20. Each value
+is one of `Critical | High | Medium | Low | Fixed | Pending review | N/A`. Controls outside the detected stack
+are `N/A` in the row and hidden on the board.
 The effective value is the worst severity among the control's open linked findings (or its own rating, if
 worse); `Fixed` once every linked finding is closed and at least one was fixed; otherwise the rating the agent set.
+
+Web set (19):
 
 | # | Label | Id |
 |---:|:---|:---|
@@ -208,6 +217,67 @@ worse); `Fixed` once every linked finding is closed and at least one was fixed; 
 | 17 | Security Misconfig (debug mode, default creds) | `misconfig` |
 | 18 | Dependency Vulnerabilities (npm audit) | `dependencies` |
 | 19 | Error Handling, Logging & Monitoring | `error_logging` |
+
+Mobile set (20), for Flutter, React Native and native Android / iOS apps. "N/A when" is the stack check that
+marks a control out of scope at start:
+
+| # | Label | Id | N/A when |
+|---:|:---|:---|:---|
+| 1 | Secure Storage (no secrets in SharedPrefs) | `secure_storage` |  |
+| 2 | Hardcoded API Keys / Secrets | `hardcoded_secrets` |  |
+| 3 | Code Obfuscation (--obfuscate) | `obfuscation` |  |
+| 4 | Release Build (debug flags off) | `release_build` |  |
+| 5 | SSL / Certificate Pinning | `cert_pinning` |  |
+| 6 | HTTPS Only (no cleartext traffic) | `https_only` |  |
+| 7 | Auth & Token Handling | `auth_tokens` |  |
+| 8 | Backend Rules (Firebase / Supabase RLS) | `backend_rules` | no Firebase or Supabase |
+| 9 | Firebase App Check / API Abuse | `app_check` | no Firebase or Supabase |
+| 10 | Input Validation & WebView Security | `input_webview` |  |
+| 11 | Platform Channel Security | `platform_channels` | no MethodChannel / EventChannel code, or not Flutter |
+| 12 | Root / Jailbreak & Tamper Detection | `tamper_detection` |  |
+| 13 | Android Manifest (exported, backup, debuggable) | `android_manifest` | no Android target |
+| 14 | iOS ATS & Info.plist | `ios_ats` | no iOS target |
+| 15 | App Permissions (least privilege) | `permissions` |  |
+| 16 | Sensitive Data in Logs | `sensitive_logs` |  |
+| 17 | Deep Link Validation | `deep_links` | no URL schemes, app links or link packages |
+| 18 | Screenshot / Clipboard Protection | `screen_protection` |  |
+| 19 | Dependency Vulnerabilities (pub outdated) | `dependencies` |  |
+| 20 | Server-side Purchase / Payment Validation | `purchase_validation` | no in-app purchase or payment SDK |
+
+A finding with a `rule_id` and no `control` is linked to a control by this map (exact id, then tool prefix such as
+`osv`, then rule family such as `INJ`); see `RULE_CONTROLS` in `scripts/audit_tracker/schema.py`:
+
+| Rule | Web control | Mobile control |
+|:---|:---|:---|
+| `SEC-01` | secrets | hardcoded_secrets |
+| `SEC-06` | api_keys | hardcoded_secrets |
+| `SEC-05` | session_jwt | auth_tokens |
+| `JWT-01` | session_jwt | auth_tokens |
+| `TLS-01` | transport_tls | cert_pinning |
+| `CORS-01` | cors | app_check |
+| `DBG-01` | misconfig | release_build |
+| `COOKIE-01` | session_jwt | auth_tokens |
+| `INJ-01` | input_validation | input_webview |
+| `XSS-01` | input_validation | input_webview |
+| `CRYPTO-01` | crypto | auth_tokens |
+| `CRYPTO-02` | crypto | secure_storage |
+| `BAAS-01` | security_rules | backend_rules |
+| `MOB-01` | transport_tls | https_only |
+| `MOB-02` | misconfig | android_manifest |
+| `MOB-03` | misconfig | android_manifest |
+| `MOB-04` | storage_access | secure_storage |
+| `MOB-05` | secrets | hardcoded_secrets |
+| `MOB-06` | transport_tls | ios_ats |
+| `WEB-01` | session_jwt | secure_storage |
+| `WEB-02` | secrets | hardcoded_secrets |
+| `SSRF-01` | ssrf | app_check |
+| `GIT-01` | secrets | hardcoded_secrets |
+| `osv:…` | dependencies | dependencies |
+| `gitleaks:…` | secrets | hardcoded_secrets |
+
+`tracker_emit.py import-scan --file scan.json` adds every hit from `loophole_scanner.py --format json` as a finding
+with status `needs_review` and id `S-<fingerprint>` (a re-import updates, never duplicates), linked by this map.
+Needs-review findings do not change a control's value until the agent confirms or dismisses them.
 
 A team whose sheet uses other columns passes them at start: `start --controls controls.json`, where the file is a
 JSON list of labels (`["Security Rules", ...]`) or `[{"id": "...", "label": "..."}]` entries, in sheet order.

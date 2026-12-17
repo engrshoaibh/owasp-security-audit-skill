@@ -237,7 +237,7 @@ class CliTests(unittest.TestCase):
             first = self.run_cli("start", "--project", d, "--port", port)
             try:
                 self.assertEqual(first.returncode, 0, first.stderr)
-                url = first.stdout.strip().split("TRACKER_URL=", 1)[1]
+                url = first.stdout.split("TRACKER_URL=", 1)[1].split()[0]
                 self.assertTrue(url.startswith("http://127.0.0.1:"))
                 second = self.run_cli("start", "--project", d, "--port", port)
                 self.assertEqual(second.stdout.strip(), first.stdout.strip())  # reused, no second port
@@ -283,6 +283,109 @@ class CliTests(unittest.TestCase):
             res = self.run_cli("start", "--project", d, "--host", "0.0.0.0")
             self.assertEqual(res.returncode, 2)
             self.assertIn("--allow-lan", res.stderr)
+
+
+
+def make_project(files: dict[str, str]) -> tempfile.TemporaryDirectory:
+    tmp = tempfile.TemporaryDirectory()
+    for rel, content in files.items():
+        p = Path(tmp.name) / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(content, encoding="utf-8")
+    return tmp
+
+
+FLUTTER_SUPABASE_ANDROID = {
+    "pubspec.yaml": "name: app\ndependencies:\n  flutter:\n    sdk: flutter\n  supabase_flutter: ^2.0.0\n"
+                    "  webview_flutter: ^4.0.0\n  app_links: ^6.0.0\n",
+    "android/app/src/main/AndroidManifest.xml": "<manifest><application/></manifest>",
+    "lib/main.dart": "const ch = MethodChannel('pay');\n",
+}
+
+
+class StackTests(unittest.TestCase):
+    def test_flutter_android_supabase(self):
+        from audit_tracker import stack
+        with make_project(FLUTTER_SUPABASE_ANDROID) as d:
+            st = stack.detect(Path(d))
+        self.assertEqual(st["profile"], "mobile")
+        f = st["features"]
+        self.assertTrue(f["flutter"] and f["android"] and f["supabase"] and f["webview"] and f["deep_links"]
+                        and f["platform_channels"])
+        self.assertFalse(f["ios"] or f["firebase"] or f["iap"])
+        app = stack.applicability("mobile", st)
+        self.assertEqual(app["ios_ats"][0], False)
+        self.assertEqual(app["purchase_validation"][0], False)
+        self.assertEqual(app["backend_rules"], (True, "Supabase RLS"))
+        self.assertTrue(app["platform_channels"][0] and app["deep_links"][0] and app["android_manifest"][0])
+        self.assertIn("WebView", app["input_webview"][1])
+
+    def test_web_project_uses_web_set(self):
+        from audit_tracker import stack
+        with make_project({"package.json": '{"dependencies": {"next": "15.0.0"}}'}) as d:
+            st = stack.detect(Path(d))
+        self.assertEqual(st["profile"], "web")
+        self.assertEqual(stack.applicability("web", st), {})
+
+    def test_mobile_snapshot_marks_out_of_stack_controls(self):
+        from audit_tracker import stack
+        with make_project(FLUTTER_SUPABASE_ANDROID) as d:
+            st = stack.detect(Path(d))
+        snap = schema.new_snapshot("s" * 22, "/p", "p", control_set="mobile", stack=st,
+                                   applies=stack.applicability("mobile", st))
+        self.assertEqual(len(snap["controls"]), 20)
+        self.assertEqual(snap["controls"][0]["label"], "Secure Storage (no secrets in SharedPrefs)")
+        self.assertEqual(snap["controls"][-1]["label"], "Server-side Purchase / Payment Validation")
+        ios = schema.resolve_control(snap, "ios_ats")
+        self.assertFalse(ios["applies"])
+        self.assertEqual(ios["effective"], "N/A")
+        row = schema.sheet_row(snap).split("\t")
+        self.assertEqual(len(row), 20)
+        self.assertEqual(row[13], "N/A")
+        # The agent rates an out-of-stack control after all: it comes back into scope.
+        schema.apply_event(snap, {"type": "control.updated", "data": {"id": "ios_ats", "value": "Low"}})
+        self.assertTrue(ios["applies"])
+
+    def test_rule_id_links_finding_to_control(self):
+        snap = schema.new_snapshot("s" * 22, "/p", "p", control_set="mobile")
+        schema.apply_event(snap, {"type": "finding.upserted", "data": {
+            "id": "F-1", "severity": "Medium", "title": "ATS off", "rule_id": "MOB-06"}})
+        schema.apply_event(snap, {"type": "finding.upserted", "data": {
+            "id": "F-2", "severity": "High", "title": "lodash", "rule_id": "osv:GHSA-xxxx"}})
+        self.assertEqual(schema.resolve_control(snap, "ios_ats")["effective"], "Medium")
+        self.assertEqual(schema.resolve_control(snap, "dependencies")["effective"], "High")
+        self.assertEqual(schema.rule_control("web", "INJ-02"), "input_validation")
+        self.assertEqual(schema.rule_control("mobile", "LOOP-01"), "")
+
+
+class MobileCliTests(unittest.TestCase):
+    def test_start_picks_mobile_set_and_import_scan(self):
+        with make_project(FLUTTER_SUPABASE_ANDROID) as d:
+            port = str(19765 + os.getpid() % 1000)
+            res = subprocess.run([sys.executable, str(SCRIPTS / "audit_tracker_cli.py"), "start", "--project", d,
+                                  "--port", port], capture_output=True, text=True, timeout=30)
+            try:
+                self.assertEqual(res.returncode, 0, res.stderr)
+                self.assertIn("TRACKER_CONTROLS=mobile (20 columns, 2 not in stack)", res.stdout)
+                scan = Path(d) / "scan.json"
+                scan.write_text(json.dumps({"summary": {"high": 1}, "findings": [
+                    {"rule_id": "MOB-02", "severity": "High", "title": "debuggable", "file": "android/x.xml",
+                     "line": 3, "fingerprint": "abc123def456"}]}), encoding="utf-8")
+                for _ in range(2):  # re-import updates, never duplicates
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        self.assertEqual(tracker_emit.main(["--project", d, "import-scan", "--file", str(scan)]), 0)
+                url = res.stdout.split("TRACKER_URL=", 1)[1].split()[0]
+                _, _, body = request("GET", url.replace("/s/", "/api/s/"))
+                snap = json.loads(body)
+                self.assertEqual(snap["control_set"], "mobile")
+                self.assertEqual([f["id"] for f in snap["findings"]], ["S-abc123def456"])
+                self.assertEqual(snap["findings"][0]["status"], "needs_review")
+                self.assertIn("S-abc123def456", schema.resolve_control(snap, "android_manifest")["finding_ids"])
+                _, _, row = request("GET", url.replace("/s/", "/api/s/") + "/sheet-row")
+                self.assertEqual(len(row.decode().rstrip("\n").split("\t")), 20)
+            finally:
+                subprocess.run([sys.executable, str(SCRIPTS / "audit_tracker_cli.py"), "stop", "--project", d],
+                               capture_output=True, timeout=30)
 
 
 if __name__ == "__main__":

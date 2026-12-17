@@ -2,6 +2,18 @@
 
 All notable changes to this project are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Mobile control set** for the tracker: the 20 columns of the mobile tracking sheet (Secure Storage ... Server-side
+  Purchase / Payment Validation). `start` detects the stack read-only (Flutter / React Native / native, Android,
+  iOS, Firebase, Supabase, WebView, platform channels, deep links, in-app purchases) and picks the mobile or web
+  set (`--profile` to force it). Controls that do not fit the stack start as N/A with the reason and are hidden
+  on the board ("Show all" brings them back); the sheet row keeps every column. Backend Rules and App Check show
+  which backend applies.
+- Scanner rules link to their control automatically (`RULE_CONTROLS`), and `tracker_emit.py import-scan` adds
+  the built-in scanner's JSON hits as needs-review findings to triage.
+
 ## [0.4.1] - 2026-12-16
 
 ### Changed

@@ -50,6 +50,8 @@ You don't need to name the skill: these phrases trigger it. In Claude Code you c
 | `Audit this project` (any audit mode) | Starts the local tracker and gives you its link (`http://127.0.0.1:8765/s/...`) in the first reply |
 | `Open the tracker` / `What's the tracker link?` | `audit_tracker_cli.py start` again: reuses the running board and prints the same link |
 | `Generate the PDF` | Finalizes the session if the register is done, then points you to **Generate PDF** on the board (saved under `.security-skill/tracker/`) |
+| `Audit this Flutter app` | Mobile board: the 20 mobile controls, with the ones your app doesn't use (iOS, deep links, in-app purchases...) hidden and N/A in the sheet row |
+| `Use the web controls for this board` | `start --new-session --profile web` |
 | `Copy the sheet row` | The 19 control values, tab-separated, ready to paste into your tracking sheet |
 | `Resume the audit session` / `Retest F-3` | `start --mode follow-up` resumes the same board; retested findings flip to Fixed or stay Open |
 | `Start a fresh audit board` | `start --new-session` |

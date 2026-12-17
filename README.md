@@ -281,11 +281,15 @@ It takes about 2 minutes, asks no questions, installs nothing and uses no networ
    No answer is fine: it continues with safe, read-only checks.
 3. **Open the live tracker.** The agent's first reply gives you a link such as
    `http://127.0.0.1:8765/s/<session>`. Open it in your browser (and share it with a tester on the same machine):
-   it shows the 6 steps as Done / In progress / Remaining, the gates you answered, the 19 security controls of the
-   tracking sheet, and each finding as it is confirmed, fixed or dismissed. It updates by itself about a second after
+   it shows the 6 steps as Done / In progress / Remaining, the gates you answered, the security controls of the
+   tracking sheet for your kind of app (20 for mobile apps, 19 for web apps, only the ones that fit your stack), and each finding as it is confirmed, fixed or dismissed. It updates by itself about a second after
    the agent posts.
 
    ![Live audit tracker: audit pipeline, 19 controls and findings feed](docs/tracker-dashboard.png)
+
+   For a Flutter or other mobile app it switches to the 20 mobile controls and hides the ones your app doesn't use:
+
+   ![Live audit tracker for a Flutter app: 20 mobile controls, two not in the stack hidden](docs/tracker-dashboard-mobile.png)
 
    The 6 steps: detect the stack, check which scanners are installed, scan for secrets and risky code, check
    dependencies, test the running app (only with your permission), review by hand and write the report.

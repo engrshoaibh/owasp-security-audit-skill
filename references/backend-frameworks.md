@@ -28,9 +28,10 @@ Evaluate ONLY the section(s) matching the project's confirmed backend stack.
 - [ ] **5A.8** Object merges/clones guard against `__proto__`, `constructor`, and `prototype` pollution; JSON parsing/templating engines (`ejs`, `pug`, `handlebars`) auto-escape and block SSTI.
 
 ## 5B. Python — Django / DRF [SKIP IF NOT USING]
-- [ ] **5B.1** `DEBUG = False` and explicit `ALLOWED_HOSTS` (never `['*']`) in production settings.
+- [ ] **5B.1** `DEBUG = False` and explicit `ALLOWED_HOSTS` (never `['*']`) in production settings. Scanner: DBG-01, DJANGO-01.
 - [ ] **5B.2** `SECRET_KEY` is loaded from env/secret manager (never hardcoded or committed) and rotated if leaked.
-- [ ] **5B.3** Secure cookies & HTTPS enforced: `SESSION_COOKIE_SECURE = True`, `CSRF_COOKIE_SECURE = True`, `CSRF_COOKIE_HTTPONLY = True`, `SECURE_SSL_REDIRECT = True`, `SECURE_HSTS_SECONDS` set.
+- [ ] **5B.3** Secure cookies & HTTPS enforced: `SESSION_COOKIE_SECURE = True`, `CSRF_COOKIE_SECURE = True`, `CSRF_COOKIE_HTTPONLY = True`, `SECURE_SSL_REDIRECT = True`, `SECURE_HSTS_SECONDS` set. Scanner: COOKIE-01, DJANGO-01.
+- [ ] **5B.3a** Views keep CSRF protection: no `@csrf_exempt` on views that rely on cookie or session auth. Scanner: DJANGO-02 (low confidence).
 - [ ] **5B.4** Django ORM queries avoid `.raw()`, `.extra()`, `RawSQL()`, or `cursor.execute()` with f-strings/`%`-formatting.
 - [ ] **5B.5** Templates avoid `|safe`, `mark_safe()`, and `{% autoescape off %}` on untrusted data.
 - [ ] **5B.6** DRF sets explicit `DEFAULT_PERMISSION_CLASSES` (`IsAuthenticated`, not `AllowAny`) and object-level permissions (`has_object_permission` enforced on `retrieve`/`update`/`destroy` and custom `@action`s).

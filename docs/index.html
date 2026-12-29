@@ -125,6 +125,67 @@
   </script>
 </head>
 <body>
+  <!-- Loading-Line Reveal Preloader: AI Agent writing code -> OWASP Skill catches loophole -->
+  <div class="site-preloader" id="site-preloader" role="status" aria-live="polite" aria-label="Loading OWASP Security Skill">
+    <div class="preloader-inner">
+      <svg class="preloader-svg" id="preloader-svg" viewBox="0 0 420 196" width="420" height="196" aria-hidden="true">
+        <defs>
+          <linearGradient id="scanBeamGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#22d388" stop-opacity="0"/>
+            <stop offset="50%" stop-color="#22d388" stop-opacity="0.35"/>
+            <stop offset="100%" stop-color="#22d388" stop-opacity="0.95"/>
+          </linearGradient>
+        </defs>
+
+        <!-- Code Editor Frame -->
+        <rect x="8" y="8" width="276" height="180" rx="14" fill="#161e27" stroke="#263240" stroke-width="1.5"/>
+        <circle cx="28" cy="28" r="4" fill="#475569"/>
+        <circle cx="42" cy="28" r="4" fill="#475569"/>
+        <circle cx="56" cy="28" r="4" fill="#475569"/>
+        <text x="74" y="32" fill="#8a97a8" font-family="JetBrains Mono, monospace" font-size="10" letter-spacing="1">AGENT · AUTH.JS</text>
+
+        <!-- Animated Code Lines -->
+        <line class="code-line" id="code-line-1" x1="28" y1="58" x2="174" y2="58" stroke="#475569" stroke-width="6" stroke-linecap="round"/>
+        <line class="code-line" id="code-line-2" x1="28" y1="82" x2="226" y2="82" stroke="#475569" stroke-width="6" stroke-linecap="round"/>
+        <line class="code-line" id="code-line-3" x1="28" y1="106" x2="246" y2="106" stroke="#64748b" stroke-width="6" stroke-linecap="round"/>
+        <line class="code-line" id="code-line-4" x1="28" y1="130" x2="196" y2="130" stroke="#475569" stroke-width="6" stroke-linecap="round"/>
+        <line class="code-line" id="code-line-5" x1="28" y1="154" x2="148" y2="154" stroke="#475569" stroke-width="6" stroke-linecap="round"/>
+
+        <!-- Loophole Alert Marker on Line 3 -->
+        <g id="loader-vuln-badge" opacity="0">
+          <circle cx="262" cy="106" r="9" fill="#f59e0b"/>
+          <path d="M262 101.5v5M262 109.5v1" stroke="#0f1419" stroke-width="2" stroke-linecap="round"/>
+        </g>
+
+        <!-- OWASP Skill Scan Beam -->
+        <g id="loader-scan-beam" opacity="0">
+          <rect x="14" y="42" width="264" height="20" fill="url(#scanBeamGrad)"/>
+          <line x1="14" y1="62" x2="278" y2="62" stroke="#22d388" stroke-width="2"/>
+        </g>
+
+        <!-- Connection Arrow -->
+        <path id="loader-link" d="M294 98h26" stroke="#263240" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round"/>
+
+        <!-- OWASP Skill Shield Badge -->
+        <g id="loader-shield">
+          <path d="M366 46l40 16v32c0 24.5-17 43-40 51-23-8-40-26.5-40-51V62l40-16z" fill="#161e27" stroke="#22d388" stroke-width="2.5" stroke-linejoin="round"/>
+          <path id="loader-check" d="M350 97l11 11 21-22" fill="none" stroke="#22d388" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+      </svg>
+
+      <div class="preloader-meta">
+        <span class="preloader-status" id="loader-status">AI Agent writing code…</span>
+        <span class="preloader-pct" id="loader-pct">0%</span>
+      </div>
+
+      <div class="preloader-line-track" aria-hidden="true">
+        <div class="preloader-line-fill" id="loader-line-fill"></div>
+      </div>
+    </div>
+
+    <button type="button" class="preloader-skip" id="preloader-skip">Skip</button>
+  </div>
+
   <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
   <a class="skip-link" href="#main">Skip to main content</a>
 

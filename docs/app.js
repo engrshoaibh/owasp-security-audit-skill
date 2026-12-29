@@ -319,9 +319,36 @@
   }, { passive: true });
   updateProgress();
 
-  // Native scrolling + hero left/right emerge & scroll-safe GPU motion
+  // Native scrolling + SVG loading-line preloader + hero left/right emerge & scroll-safe GPU motion
   var prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!prefersReduced) {
+  var preloaderEl = document.getElementById("site-preloader");
+  var preloaderDismissed = false;
+  var heroTl = null;
+
+  function dismissPreloader() {
+    if (preloaderDismissed) return;
+    preloaderDismissed = true;
+    if (preloaderEl) {
+      preloaderEl.classList.add("is-done");
+      window.setTimeout(function () {
+        preloaderEl.setAttribute("hidden", "");
+      }, 680);
+    }
+    if (heroTl && typeof heroTl.play === "function") {
+      heroTl.play();
+    }
+  }
+
+  var skipBtn = document.getElementById("preloader-skip");
+  if (skipBtn) {
+    skipBtn.addEventListener("click", dismissPreloader);
+  }
+
+  if (prefersReduced) {
+    dismissPreloader();
+  } else {
+    // Hard fail-safe so the page is never blocked
+    window.setTimeout(dismissPreloader, 2600);
 
     // Lightweight IntersectionObserver for section & story reveals
     var revealEls = document.querySelectorAll("[data-reveal]");
@@ -345,7 +372,7 @@
       var isDesktopHero = window.innerWidth > 960;
 
       // Hero entrance animates inner .hero-word and .hero-shield (separate from scroll-scrubbed parents)
-      var heroTl = gsap.timeline({ defaults: { ease: "power3.out" } });
+      heroTl = gsap.timeline({ paused: Boolean(preloaderEl), defaults: { ease: "power3.out" } });
       heroTl.from("#hero-shield", { scale: 0.86, opacity: 0, duration: 0.75, clearProps: "transform,opacity" });
 
       if (isDesktopHero) {
@@ -358,6 +385,74 @@
       }
 
       heroTl.from("#hero-skill-name, #hero-actions", { y: 18, opacity: 0, duration: 0.55, stagger: 0.08, clearProps: "transform,opacity" }, "-=0.45");
+
+      // SVG Loading-Line Reveal animation
+      if (preloaderEl) {
+        var statusEl = document.getElementById("loader-status");
+        var pctEl = document.getElementById("loader-pct");
+        var lineFillEl = document.getElementById("loader-line-fill");
+        var codeLines = Array.prototype.slice.call(document.querySelectorAll("#preloader-svg .code-line"));
+        var checkPath = document.getElementById("loader-check");
+
+        codeLines.forEach(function (line) {
+          var len = typeof line.getTotalLength === "function" ? line.getTotalLength() : 220;
+          line.style.strokeDasharray = String(len);
+          line.style.strokeDashoffset = String(len);
+        });
+        if (checkPath && typeof checkPath.getTotalLength === "function") {
+          var checkLen = checkPath.getTotalLength();
+          checkPath.style.strokeDasharray = String(checkLen);
+          checkPath.style.strokeDashoffset = String(checkLen);
+        }
+
+        var loaderProgress = { pct: 0 };
+        var loaderTl = gsap.timeline({ onComplete: dismissPreloader });
+        loaderTl
+          .to(codeLines, { strokeDashoffset: 0, duration: 0.45, stagger: 0.07, ease: "power2.out" })
+          .to(loaderProgress, {
+            pct: 40,
+            duration: 0.5,
+            ease: "power2.out",
+            onUpdate: function () {
+              if (pctEl) pctEl.textContent = Math.round(loaderProgress.pct) + "%";
+              if (lineFillEl) lineFillEl.style.transform = "scaleX(" + (loaderProgress.pct / 100).toFixed(3) + ")";
+            }
+          }, 0)
+          .call(function () {
+            if (statusEl) statusEl.textContent = "Scanning for loopholes…";
+          })
+          .to("#loader-scan-beam", { opacity: 1, duration: 0.12 })
+          .to("#loader-scan-beam", { y: 108, duration: 0.55, ease: "power1.inOut" })
+          .to("#code-line-3", { stroke: "#f59e0b", duration: 0.16 }, "-=0.35")
+          .to("#loader-vuln-badge", { opacity: 1, duration: 0.16 }, "<")
+          .to(loaderProgress, {
+            pct: 80,
+            duration: 0.55,
+            ease: "power1.inOut",
+            onUpdate: function () {
+              if (pctEl) pctEl.textContent = Math.round(loaderProgress.pct) + "%";
+              if (lineFillEl) lineFillEl.style.transform = "scaleX(" + (loaderProgress.pct / 100).toFixed(3) + ")";
+            }
+          }, "-=0.55")
+          .call(function () {
+            if (statusEl) statusEl.textContent = "Loophole caught & secured ✓";
+          })
+          .to("#loader-scan-beam", { opacity: 0, duration: 0.15 })
+          .to("#code-line-3", { stroke: "#22d388", duration: 0.2 }, "<")
+          .to("#loader-vuln-badge", { opacity: 0, duration: 0.18 }, "<")
+          .to("#loader-check", { strokeDashoffset: 0, duration: 0.35, ease: "power2.out" }, "<")
+          .to(loaderProgress, {
+            pct: 100,
+            duration: 0.35,
+            ease: "power2.out",
+            onUpdate: function () {
+              if (pctEl) pctEl.textContent = Math.round(loaderProgress.pct) + "%";
+              if (lineFillEl) lineFillEl.style.transform = "scaleX(" + (loaderProgress.pct / 100).toFixed(3) + ")";
+            }
+          }, "<");
+      } else {
+        heroTl.play();
+      }
 
       // Scroll-scrubbed motion on parent wrappers with explicit fromTo(0 -> target) so scroll-back-to-top always lands cleanly at 0
       if (window.ScrollTrigger) {

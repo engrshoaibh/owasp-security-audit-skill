@@ -319,9 +319,30 @@
   }, { passive: true });
   updateProgress();
 
-  // Native smooth motion & hero left/right emerge animation (no Lenis, zero scroll-hijack)
+  // Snappy smooth scrolling (Lenis) + hero left/right emerge & scroll-safe motion
   var prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!prefersReduced) {
+    if (typeof window.Lenis === "function") {
+      try {
+        var lenis = new window.Lenis({
+          duration: 0.55,
+          wheelMultiplier: 1.1,
+          easing: function (t) { return 1 - Math.pow(1 - t, 3); },
+          smoothWheel: true
+        });
+        function raf(time) {
+          lenis.raf(time);
+          window.requestAnimationFrame(raf);
+        }
+        window.requestAnimationFrame(raf);
+        if (window.gsap && window.ScrollTrigger) {
+          lenis.on("scroll", window.ScrollTrigger.update);
+        }
+      } catch (e) {
+        // Native scrolling remains active
+      }
+    }
+
     // Lightweight IntersectionObserver for section & story reveals
     var revealEls = document.querySelectorAll("[data-reveal]");
     if ("IntersectionObserver" in window && revealEls.length) {
@@ -343,67 +364,71 @@
       var gsap = window.gsap;
       var isDesktopHero = window.innerWidth > 960;
 
-      // Hero entrance: shield settles in center, headline emerges left & right from behind it
+      // Hero entrance animates inner .hero-word and .hero-shield (separate from scroll-scrubbed parents)
       var heroTl = gsap.timeline({ defaults: { ease: "power3.out" } });
-      heroTl.from("#hero-visual", { scale: 0.86, opacity: 0, duration: 0.75 });
+      heroTl.from("#hero-shield", { scale: 0.86, opacity: 0, duration: 0.75, clearProps: "transform,opacity" });
 
       if (isDesktopHero) {
         heroTl
-          .from("#hero-text-left", { x: 96, opacity: 0, duration: 0.85, clearProps: "transform,opacity" }, "-=0.45")
-          .from("#hero-text-right", { x: -96, opacity: 0, duration: 0.85, clearProps: "transform,opacity" }, "<");
+          .from("#hero-text-left .hero-word", { x: 96, opacity: 0, duration: 0.82, stagger: 0.06, clearProps: "transform,opacity" }, "-=0.45")
+          .from("#hero-text-right .hero-word", { x: -96, opacity: 0, duration: 0.82, stagger: 0.06, clearProps: "transform,opacity" }, "<");
       } else {
         heroTl
-          .from("#hero-text-left, #hero-text-right", { y: 24, opacity: 0, duration: 0.7, stagger: 0.08, clearProps: "transform,opacity" }, "-=0.4");
+          .from("#hero-text-left .hero-word, #hero-text-right .hero-word", { y: 24, opacity: 0, duration: 0.65, stagger: 0.06, clearProps: "transform,opacity" }, "-=0.4");
       }
 
       heroTl.from("#hero-skill-name, #hero-actions", { y: 18, opacity: 0, duration: 0.55, stagger: 0.08, clearProps: "transform,opacity" }, "-=0.45");
 
-      // Lightweight GPU-only scroll motion on the hero
+      // Scroll-scrubbed motion on parent wrappers with explicit fromTo(0 -> target) so scroll-back-to-top always lands cleanly at 0
       if (window.ScrollTrigger) {
         gsap.registerPlugin(window.ScrollTrigger);
 
         if (isDesktopHero) {
-          gsap.to("#hero-text-left", {
+          gsap.fromTo("#hero-text-left", { x: 0 }, {
             x: -36,
             ease: "none",
             force3D: true,
+            immediateRender: false,
             scrollTrigger: {
               trigger: "#top",
               start: "top top",
               end: "bottom top",
-              scrub: 0.35
+              scrub: 0.3
             }
           });
-          gsap.to("#hero-text-right", {
+          gsap.fromTo("#hero-text-right", { x: 0 }, {
             x: 36,
             ease: "none",
             force3D: true,
+            immediateRender: false,
             scrollTrigger: {
               trigger: "#top",
               start: "top top",
               end: "bottom top",
-              scrub: 0.35
+              scrub: 0.3
             }
           });
         }
 
-        gsap.to("#hero-visual", {
-          y: -24,
+        gsap.fromTo("#hero-visual", { y: 0, scale: 1 }, {
+          y: -22,
           scale: 1.03,
           ease: "none",
           force3D: true,
+          immediateRender: false,
           scrollTrigger: {
             trigger: "#top",
             start: "top top",
             end: "bottom top",
-            scrub: 0.35
+            scrub: 0.3
           }
         });
 
-        gsap.to("#scroll-cue", {
+        gsap.fromTo("#scroll-cue", { opacity: 1, y: 0 }, {
           opacity: 0,
           y: 10,
           ease: "none",
+          immediateRender: false,
           scrollTrigger: {
             trigger: "#top",
             start: "top top",

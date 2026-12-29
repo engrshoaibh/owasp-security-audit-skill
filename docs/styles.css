@@ -12,10 +12,12 @@
   --ink-secondary: #434d59;
   --ink-muted: #64707d;
 
-  --accent: #0e6f4c;
-  --accent-hover: #0a5439;
-  --accent-soft: rgba(14, 111, 76, 0.09);
-  --accent-ink: #ffffff;
+  --accent: #22d388;
+  --accent-hover: #34e59b;
+  --accent-deep: #18b874;
+  --accent-soft: rgba(34, 211, 136, 0.14);
+  --accent-ink: #071a12;
+  --accent-text: #0c8a56;
 
   --amber-soft: #f9f0de;
   --amber-ink: #5e3d0a;
@@ -49,9 +51,9 @@
   --dur-med: 340ms;
   --dur-slow: 640ms;
 
-  --font-hero: "Poppins", "Space Grotesk", sans-serif;
-  --font-display: "Space Grotesk", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-hero: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --container: 1180px;
@@ -87,13 +89,13 @@ img {
 }
 
 a {
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: none;
-  transition: color 0.18s ease;
+  transition: color var(--dur-fast) ease;
 }
 
 a:hover {
-  color: var(--accent-hover);
+  color: var(--accent-deep);
 }
 
 a:focus-visible,
@@ -211,7 +213,7 @@ code {
 }
 
 .brand:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .brand-logo {
@@ -239,28 +241,46 @@ code {
 }
 
 .site-nav a.nav-cta {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 9px 18px;
+  padding: 9px 20px;
   border-radius: var(--radius-pill);
   background: var(--ink);
   color: #ffffff;
   font-size: 0.88rem;
   font-weight: 600;
-  transition: background-color var(--dur-fast) var(--ease-out-expo), transform var(--dur-fast) var(--ease-out-expo);
+  transition: color var(--dur-med) var(--ease-out-expo), transform var(--dur-fast) var(--ease-out-expo);
   white-space: nowrap;
 }
 
-.site-nav a.nav-cta:hover {
+.site-nav a.nav-cta::before {
+  content: "";
+  position: absolute;
+  inset: 0;
   background: var(--accent);
-  color: #ffffff;
+  border-radius: inherit;
+  transform: translateY(102%);
+  transition: transform var(--dur-med) var(--ease-out-expo);
+  z-index: 0;
+}
+
+.site-nav a.nav-cta:hover {
+  color: var(--accent-ink);
   transform: translateY(-1px);
+}
+
+.site-nav a.nav-cta:hover::before,
+.site-nav a.nav-cta:focus-visible::before {
+  transform: translateY(0);
 }
 
 /* Button Text-Roll Hover Animation */
 .btn-label {
   position: relative;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
   overflow: hidden;
@@ -308,7 +328,7 @@ code {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: var(--space-6) 0 76px;
+  padding: var(--space-4) 0 68px;
   background: var(--bg);
   overflow-x: clip;
   border-bottom: 1px solid var(--border);
@@ -396,7 +416,7 @@ code {
 .hero-bottom {
   position: relative;
   z-index: 4;
-  margin-top: var(--space-5);
+  margin-top: var(--space-4);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -408,17 +428,17 @@ code {
   margin: 0;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font-family: var(--font-sans);
-  font-size: clamp(1rem, 1.5vw, 1.2rem);
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  color: var(--ink-secondary);
+  gap: 12px;
+  font-family: var(--font-hero);
+  font-size: clamp(1.3rem, 2.2vw, 1.72rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
 }
 
 .hero-skill-dot {
-  width: 6px;
-  height: 6px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: var(--accent);
   flex-shrink: 0;
@@ -434,6 +454,8 @@ code {
 }
 
 .btn {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -446,15 +468,30 @@ code {
   cursor: pointer;
   border: 1px solid transparent;
   transition:
-    background-color var(--dur-fast) var(--ease-out-expo),
-    border-color var(--dur-fast) var(--ease-out-expo),
+    background-color var(--dur-med) var(--ease-out-expo),
+    border-color var(--dur-med) var(--ease-out-expo),
     transform var(--dur-fast) var(--ease-out-expo),
     box-shadow var(--dur-fast) var(--ease-out-expo),
-    color var(--dur-fast) var(--ease-out-expo);
+    color var(--dur-med) var(--ease-out-expo);
+}
+
+.btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform: translateY(102%);
+  transition: transform var(--dur-med) var(--ease-out-expo);
+  z-index: 0;
 }
 
 .btn:hover {
   transform: translateY(-2px);
+}
+
+.btn:hover::before,
+.btn:focus-visible::before {
+  transform: translateY(0);
 }
 
 .btn:active {
@@ -462,14 +499,17 @@ code {
 }
 
 .btn-primary {
-  background: var(--ink);
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--accent-ink);
   box-shadow: var(--shadow-md);
 }
 
+.btn-primary::before {
+  background: var(--accent-hover);
+}
+
 .btn-primary:hover {
-  background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink);
   box-shadow: var(--shadow-lg);
 }
 
@@ -480,17 +520,20 @@ code {
   box-shadow: var(--shadow-sm);
 }
 
+.btn-secondary::before {
+  background: var(--accent);
+}
+
 .btn-secondary:hover {
-  background: var(--surface-tint);
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-ink);
   box-shadow: var(--shadow-md);
 }
 
 .scroll-cue {
   position: absolute;
   left: 50%;
-  bottom: 20px;
+  bottom: 14px;
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
@@ -570,7 +613,7 @@ code {
   font-size: 0.76rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 500;
   margin-bottom: 14px;
 }
@@ -650,7 +693,7 @@ code {
 .story-num {
   font-family: var(--font-mono);
   font-size: 0.86rem;
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 500;
   padding-top: 4px;
 }
@@ -765,7 +808,7 @@ code {
 .tool-tab[aria-selected="true"] {
   background: var(--accent);
   border-color: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink);
 }
 
 .setup-panel {
@@ -871,7 +914,7 @@ code {
 .copy-btn.is-copied {
   background: var(--accent);
   border-color: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink);
 }
 
 .copy-btn-light {
@@ -888,7 +931,7 @@ code {
 .copy-btn-light.is-copied {
   background: var(--accent);
   border-color: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink);
 }
 
 .setup-note {
@@ -1093,7 +1136,7 @@ code {
 }
 
 .coverage-table td:last-child {
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
   font-size: 0.86rem;
   white-space: nowrap;
@@ -1177,7 +1220,7 @@ code {
 }
 
 .faq-item summary:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .faq-item summary::-webkit-details-marker {
@@ -1188,7 +1231,7 @@ code {
   content: "+";
   font-family: var(--font-mono);
   font-size: 1.25rem;
-  color: var(--accent);
+  color: var(--accent-text);
   flex-shrink: 0;
 }
 
@@ -1240,7 +1283,7 @@ code {
 }
 
 .footer-links a:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .footer-note {

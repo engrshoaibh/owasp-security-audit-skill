@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="OWASP Security Skill logo">
   <defs>
     <linearGradient id="shieldBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#147a55"/>
-      <stop offset="100%" stop-color="#0a4a35"/>
+      <stop offset="0%" stop-color="#34e59b"/>
+      <stop offset="100%" stop-color="#18b874"/>
     </linearGradient>
     <linearGradient id="shieldSheen" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.32"/>
       <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
     </linearGradient>
   </defs>
@@ -14,10 +14,10 @@
   <rect x="2" y="2" width="60" height="30" rx="16" fill="url(#shieldSheen)"/>
   <!-- Inner faceted security shield -->
   <path d="M32 14.5L47 20.5V32.2C47 41.3 40.6 48.2 32 51.2C23.4 48.2 17 41.3 17 32.2V20.5L32 14.5Z"
-        fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round"/>
+        fill="none" stroke="#071a12" stroke-width="2.8" stroke-linejoin="round"/>
   <!-- Verification checkmark -->
   <path d="M25.5 32.5L30.2 37.2L39 27.6"
-        fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        fill="none" stroke="#071a12" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
   <!-- Subtle right bevel highlight -->
-  <path d="M32 17.6V48.1" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.2"/>
+  <path d="M32 17.6V48.1" stroke="#071a12" stroke-opacity="0.16" stroke-width="1.2"/>
 </svg>

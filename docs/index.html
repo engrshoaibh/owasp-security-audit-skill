@@ -25,10 +25,10 @@
   <meta name="twitter:description" content="59 built-in security checks, untrusted repo malware detection, day-one secure setup, and a live local dashboard. Zero Python dependencies.">
   <meta name="twitter:image" content="https://engrshoaibh.github.io/owasp-security-audit-skill/tracker-dashboard.png">
 
-  <!-- Typography: Poppins (hero display) + Space Grotesk (headings) + Plus Jakarta Sans (body) + JetBrains Mono (code) -->
+  <!-- Typography: Poppins (unified website font) + JetBrains Mono (code) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:wght@700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="styles.css">
 
@@ -652,12 +652,13 @@ Reply with a number, or just describe what you need.</pre>
 
       <div class="footer-note">
         <span>Maintained by <a href="https://github.com/engrshoaibh" target="_blank" rel="noopener noreferrer">Shoaib Hassan</a> and contributors.</span>
-        <span>Built with vanilla HTML, CSS, GSAP, and zero tracking cookies.</span>
+        <span>Built with vanilla HTML, CSS, GSAP, Lenis, and zero tracking cookies.</span>
       </div>
     </div>
   </footer>
 
-  <!-- Motion library (progressive enhancement — site works fully even without it) -->
+  <!-- Smooth scroll & motion libraries (progressive enhancement — site works fully even without them) -->
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" defer></script>
   <script src="app.js" defer></script>

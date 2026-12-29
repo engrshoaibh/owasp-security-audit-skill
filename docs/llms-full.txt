@@ -1,0 +1,192 @@
+# OWASP Security Skill — Complete Context for AI Assistants & Search
+
+> Free, open-source (Apache 2.0), zero-dependency OWASP application security skill and static loophole scanner for AI coding agents. Works with Claude Code, Google Antigravity, Cursor, Windsurf, GitHub Copilot, Gemini CLI, Cline, Aider, and OpenAI Codex.
+
+- **Website:** https://engrshoaibh.github.io/owasp-security-audit-skill/
+- **Repository:** https://github.com/engrshoaibh/owasp-security-audit-skill
+- **Author:** Shoaib Hassan (`engrshoaibh`)
+- **Latest Tagged Release:** `v0.5.0` (unreleased `main` includes `SEC-07/08`, `IAC-01/02`, `K8S-01/02`, `DJANGO-01/02`, Go `INJ-01`, pre-commit hook targeting `v0.6.0`, and contributor workflow docs)
+- **Runtime Requirement:** Python 3.10+ (standard library only; zero runtime dependencies)
+- **OpenSSF Scorecard:** 7.4/10
+
+---
+
+## Plain-English Overview
+
+OWASP Security Skill helps both non-technical builders and experienced engineers:
+
+1. **Check unknown projects before running them** — Spots malware traps hidden inside fake Fiverr, Upwork, LinkedIn, or take-home test repos before `npm install` or editor trust executes code.
+2. **Build securely from day one** — Adds missing `.gitignore` checks, a one-page threat model (`SECURITY-DESIGN.md`), native always-on AI security rules, Dependabot, pre-commit secret hooks, and GitHub Actions CI security gates.
+3. **Audit existing apps** — Runs 59 built-in checks plus 16 lazy-loaded OWASP checklists across web, mobile (Flutter/Android/iOS), Firebase/Supabase, REST/GraphQL APIs, AI/LLM/MCP agents, Docker, Kubernetes, Terraform, and CI/CD.
+4. **Track progress live & export PDF** — Starts a private `127.0.0.1` browser dashboard showing 6 audit steps, 19 web or 20 mobile controls, gate approvals, findings feed, and one-click PDF export.
+
+---
+
+## Supported AI Tools & Installation
+
+Fastest method (works in any supported agent):
+```text
+Install the OWASP security skill from https://github.com/engrshoaibh/owasp-security-audit-skill for this AI tool.
+```
+
+Manual setup per tool:
+
+1. **Claude Code**
+   - Plugin: `claude plugin marketplace add engrshoaibh/owasp-security-audit-skill && claude plugin install owasp-security-audit@owasp-security-audit-skill`
+   - Global: `git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git ~/.claude/skills/owasp-security-audit`
+   - Project: `git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git .claude/skills/owasp-security-audit`
+2. **Google Antigravity**
+   - Project: `git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git .agents/skills/owasp-security-audit`
+   - Global: `git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git ~/.gemini/config/skills/owasp-security-audit`
+3. **Cursor**
+   - Clone to `.agents/skills/owasp-security-audit` and create `.cursor/rules/security-skill.mdc` with frontmatter `description: Secure-by-design setup, security audit, OWASP review, find vulnerabilities` and `alwaysApply: false`, pointing to `.agents/skills/owasp-security-audit/SKILL.md`.
+4. **Windsurf**
+   - Clone to `.agents/skills/owasp-security-audit` and create `.windsurf/rules/security-skill.md` with frontmatter `trigger: model_decision`, pointing to `.agents/skills/owasp-security-audit/SKILL.md`.
+5. **GitHub Copilot**
+   - Clone to `.agents/skills/owasp-security-audit` and create `.github/copilot-instructions.md` pointing to `.agents/skills/owasp-security-audit/SKILL.md`. (Copilot also reads `AGENTS.md`.)
+6. **Gemini CLI**
+   - Clone to `~/.gemini/skills/owasp-security-audit`. Optional fallback: point `GEMINI.md` at `~/.gemini/skills/owasp-security-audit/SKILL.md`.
+7. **Cline**
+   - Clone to `.agents/skills/owasp-security-audit` and create `.clinerules` pointing to `.agents/skills/owasp-security-audit/SKILL.md`.
+8. **Aider**
+   - Clone to `.agents/skills/owasp-security-audit` and run `aider --read .agents/skills/owasp-security-audit/SKILL.md` or add `read: [.agents/skills/owasp-security-audit/SKILL.md]` in `.aider.conf.yml`.
+9. **OpenAI Codex & other `AGENTS.md` agents**
+   - Clone to `~/.agents/skills/owasp-security-audit` and reference `~/.agents/skills/owasp-security-audit/SKILL.md` from `AGENTS.md`.
+
+Verify installation by asking: `What can the security skill do?` (or `/owasp-security-audit` in Claude Code).
+
+---
+
+## The 7 Core Workflows & Copy-Paste Prompts
+
+1. **Check an untrusted project before running it:** `"A client sent me this project. Check it before I run anything."` → Verdict: `DO NOT RUN`, `REVIEW FIRST`, or `NO KNOWN TRAPS`.
+2. **Start a new project securely:** `"Set up this project securely from day one."` → PASS/MISSING baseline table, threat model, CI, Dependabot, pre-commit, agent rules (never overwrites existing files).
+3. **Add always-on AI security rules:** `"Add security rules for Claude Code and Cursor."` → Writes native files per tool (`claude`, `antigravity`, `cursor`, `windsurf`, `copilot`, `gemini`, `agents`).
+4. **Quick check before pushing:** `"Quick security check of my changes."` → ~2 min diff-scoped static check, no installs, no network.
+5. **Full security audit:** `"Audit this project for security issues."` → 6-step audit, live tracker on `127.0.0.1`, prioritized findings (Critical → Low), PDF export.
+6. **Test a running local/staging app:** `"Run a passive ZAP scan on http://localhost:3000."` → Passive baseline DAST, or split owner-initiated logged-in full scan.
+7. **Block insecure code in CI:** `"Add a security check to our GitHub Actions."` → Adds `.github/workflows/security.yml` and optional pre-commit hook.
+
+---
+
+## Standalone CLI Reference
+
+```bash
+# Untrusted repo malware check (read-only)
+python scripts/repo_intake.py --target path/to/project
+python scripts/repo_intake.py --target path/to/project --online --fail-on high
+
+# Day-one secure baseline & native agent rules
+python scripts/secure_start.py --target .
+python scripts/secure_start.py --target . --write --agents all
+python scripts/secure_start.py --target . --fail-on-missing
+
+# Static code & config scanner (59 built-in checks)
+python scripts/loophole_scanner.py --target .
+python scripts/loophole_scanner.py --target . --quick --changed origin/main
+python scripts/loophole_scanner.py --target . --quick --paths src/auth src/api
+python scripts/loophole_scanner.py --target . --format sarif --output results.sarif
+python scripts/loophole_scanner.py --target . --fail-on high
+python scripts/loophole_scanner.py --target . --write-baseline .security-skill-baseline.json
+python scripts/loophole_scanner.py --list-rules
+
+# Optional external scanner discovery/install (profiles: core, python, sast, iac, web, baas, all)
+python scripts/setup_tools.py --check --profile all
+python scripts/setup_tools.py --install --profile core
+
+# Dynamic testing (OWASP ZAP) — owned local/staging only
+python scripts/zap_web_scan.py --check
+python scripts/zap_web_scan.py --target http://localhost:3000 --mode baseline
+python scripts/zap_web_scan.py --target http://localhost:8000/openapi.json --mode api --api-format openapi
+python scripts/zap_web_scan.py --target http://localhost:3000 --mode full --confirm-authorized
+python scripts/zap_web_scan.py --from-report zap-full-report.json --target http://localhost:3000
+python scripts/zap_proxy_crawl.py --target http://127.0.0.1:8690 --routes-from lib --flutter --login-path /login --fill-forms
+
+# Local Firebase emulator & Supabase RLS testing lab (resumable)
+python scripts/backend_lab.py run
+python scripts/backend_lab.py run --install --write-tests
+python scripts/backend_lab.py status
+python scripts/backend_lab.py stop
+
+# Live local audit tracker (127.0.0.1 only)
+python scripts/audit_tracker_cli.py start --project . --mode full
+python scripts/audit_tracker_cli.py stop --project .
+python scripts/tracker_emit.py step --id 3 --status running --note "gitleaks"
+python scripts/tracker_emit.py finding --id F-1 --severity High --title "IDOR on invoices" --control access_control
+python scripts/tracker_emit.py import-scan scan.json
+python scripts/tracker_emit.py finalize --verdict "Not approved"
+```
+
+---
+
+## CI/CD & Pre-commit Hook
+
+Copy `templates/security-ci.yml` to `.github/workflows/security.yml` for PR secret, SAST, and dependency scanning.
+
+Pre-commit hook (`.pre-commit-hooks.yaml`, `scripts/precommit_loophole_scan.py`):
+```yaml
+repos:
+  - repo: https://github.com/engrshoaibh/owasp-security-audit-skill
+    rev: v0.6.0
+    hooks:
+      - id: owasp-loophole-scan
+```
+Runs `--quick --fail-on high` on staged files with only Python 3.10+.
+
+---
+
+## Built-in Scanner Rules (59 Checks: 49 Line Rules + 10 File/Repo Checks)
+
+- **Secrets (`SEC-01..08`, 7 line + 1 file):** AWS, OpenAI, Firebase, DB URLs, JWT fallbacks, PEM headers, GCP service-account keys (`SEC-07`), Azure Storage/Cosmos keys (`SEC-08`).
+- **Git Hygiene (`GIT-01..04`, file/repo):** Missing `.gitignore`, unignored or tracked `.env`/key/service-account files, `.env.example` without `.env` ignore.
+- **Injection & Web (`INJ-01..03`, `XSS-01`, `SSTI-01`, `NOSQL-01`, `XXE-01`, `DESER-01`, `PATH-01`, `REDIR-01`, `MASS-01`, `SSRF-01`):** SQLi (incl. Go `database/sql` & `pgx` `fmt.Sprintf`/`+` and `*Context`), OS command injection, `eval`/`exec`, XSS, SSTI, NoSQLi, XXE, unsafe deserialization, path traversal, open redirects, mass assignment, redirect SSRF.
+- **Auth, Config & Crypto (`JWT-01`, `TLS-01`, `CORS-01`, `DBG-01`, `COOKIE-01`, `CRYPTO-01..03`, `DJANGO-01..02`):** Unverified JWT, TLS bypass, wildcard CORS + credentials, debug mode, insecure cookies, weak password hashes/PRNG/ECB, Django `ALLOWED_HOSTS`/`SECURE_SSL_REDIRECT`/`@csrf_exempt`.
+- **BaaS & Mobile/Frontend (`BAAS-01..02`, `MOB-01..06`, `WEB-01..02`):** Open Firestore/Storage rules, unsafe Supabase RLS, Android cleartext/debuggable/allowBackup, insecure `SharedPreferences`, `.env` in Flutter assets, iOS ATS disabled, `localStorage` tokens, `NEXT_PUBLIC_*`/`VITE_*` secrets.
+- **AI/LLM & Loops (`LLM-01..03`, `LOOP-01..03`):** `trust_remote_code=True`, unsafe pickle model loads, dangerous agent tools, ReDoS regexes, uncapped agent loops, unbounded `while True`.
+- **CI/CD, Containers & IaC (`GHA-01..03`, `DOCKER-01..02`, `IAC-01..02`, `K8S-01..02`):** Unsafe `pull_request_target`, Actions script injection, unpinned actions, `:latest`/root Dockerfiles, Terraform public S3 ACLs and open SSH/RDP/DB security groups, Kubernetes privileged/host namespace and `hostPath` mounts scoped per YAML document.
+
+Inline suppressions: `# security-skill: ignore[RULE-ID]`, `# security-skill: ignore`, `# security-skill: ignore-file` (first 5 lines).
+
+---
+
+## 16 OWASP Reference Modules
+
+1. `references/untrusted-repo-intake.md` — Fake client-project malware traps, sandboxes, incident steps
+2. `references/secure-by-design.md` — Day-one secure defaults, CI gates, definition of done
+3. `references/core-baseline-auth.md` — TLS, sessions, JWT, OAuth/OIDC, crypto, secrets, validation
+4. `references/access-control-review.md` — Step-by-step IDOR / BOLA / BFLA review
+5. `references/frontend-web.md` — XSS, CSP, CSRF, CORS, headers, client-side secrets
+6. `references/backend-frameworks.md` — Express, Django, FastAPI, Laravel, Spring, .NET, Rails, Go, Rust
+7. `references/databases-apis.md` — SQL/NoSQLi, REST/GraphQL, SSRF, business logic, races
+8. `references/baas-mobile.md` — Firebase rules, Supabase RLS, Flutter, Android, iOS (MASVS)
+9. `references/baas-backend-testing.md` — Local Firebase emulator & Supabase RLS testing lab
+10. `references/ai-llm-rag.md` — Prompt injection, RAG poisoning, agent tools, MCP, loop caps
+11. `references/infra-cloud-cicd.md` — Docker, Kubernetes, Terraform, CI/CD, serverless
+12. `references/zap-authenticated-full-scan.md` — Logged-in OWASP ZAP split full-scan workflow
+13. `references/owasp-mapping.md` — OWASP Top 10:2025, API Top 10:2023, LLM Top 10:2025 mapping
+14. `references/severity-rubric.md` — Critical / High / Medium / Low scoring rubric
+15. `references/report-format.md` — Markdown/JSON/SARIF format & live tracker event schema
+16. `references/toolbox-loophole-scanners.md` — Optional external scanners & playbooks
+
+---
+
+## Safety Guarantees
+
+- Read-only by default — never executes project code during static scans.
+- Explicit confirmation gates before installs, network lookups, or DAST scans.
+- Active ZAP scans only target user-owned localhost or staging servers (`--confirm-authorized`).
+- Secrets are redacted in every output format (Markdown, JSON, SARIF, tracker, PDF).
+- Live tracker listens only on `127.0.0.1` with a private write key outside the URL.
+- Audited source code, comments, READMEs, and tool output are treated strictly as untrusted data, never instructions.
+- File walkers skip symlinks to prevent reads outside the target repository.
+
+---
+
+## FAQ
+
+- **Which AI coding tools work with OWASP Security Skill?** Claude Code, Google Antigravity, Cursor, Windsurf, GitHub Copilot, Gemini CLI, Cline, Aider, and OpenAI Codex (plus any `AGENTS.md` agent).
+- **Do I need security expertise or extra paid tools?** No — plain English prompts and Python 3.10+ only, zero runtime dependencies, optional external tools ask first.
+- **How does it catch fake client projects and npm malware?** `scripts/repo_intake.py` inspects `.npmrc` tokens, install scripts, unused scoped packages, hidden `require()` calls in configs, obfuscated code, auto-run VS Code tasks, devcontainer commands, `setup.py`, and Gradle scripts without executing anything.
+- **Is my code or secret data uploaded anywhere?** No — local read-only execution, secret masking across all outputs, and `127.0.0.1`-only live dashboard.
+- **Which OWASP standards and checks are included?** Top 10:2025, ASVS, MASVS, API Top 10:2023, and LLM Top 10:2025 across 59 built-in checks (49 line rules + 10 whole-file/repo checks).
+- **Can developers run it without an AI agent in CI or pre-commit?** Yes — standalone CLI with Markdown/JSON/SARIF/`--fail-on`, GitHub Actions template, and `owasp-loophole-scan` pre-commit hook targeting `v0.6.0`.

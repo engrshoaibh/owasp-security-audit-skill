@@ -1,0 +1,45 @@
+# OWASP Security Skill
+
+> Free, zero-dependency OWASP security audit skill and automated loophole scanner for AI coding agents (Claude Code, Google Antigravity, Cursor, Windsurf, GitHub Copilot, Gemini CLI, Cline, Aider, and OpenAI Codex). Checks untrusted repositories for install-time malware before running `npm install`, sets up new projects securely from day one, audits existing code against OWASP Top 10:2025 / ASVS / MASVS / API Top 10:2023 / LLM Top 10:2025 with 59 built-in Python stdlib checks, and provides a private local live audit dashboard with PDF export.
+
+- **Website:** https://engrshoaibh.github.io/owasp-security-audit-skill/
+- **Repository:** https://github.com/engrshoaibh/owasp-security-audit-skill
+- **License:** Apache License 2.0
+- **Requirements:** Python 3.10+ (zero runtime dependencies)
+- **OpenSSF Scorecard:** 7.4/10 (https://scorecard.dev/viewer/?uri=github.com/engrshoaibh/owasp-security-audit-skill)
+
+## Quick Install
+
+- **Ask any supported AI agent:** `Install the OWASP security skill from https://github.com/engrshoaibh/owasp-security-audit-skill for this AI tool.`
+- **Claude Code plugin:** `claude plugin marketplace add engrshoaibh/owasp-security-audit-skill && claude plugin install owasp-security-audit@owasp-security-audit-skill`
+- **Project-local clone:** `git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git .agents/skills/owasp-security-audit`
+
+## Core Capabilities
+
+- Check untrusted client or take-home test repos for malware before running `npm install` (`scripts/repo_intake.py`)
+- Set up secure defaults, threat model, CI gates, and native AI agent rules from day one (`scripts/secure_start.py`)
+- Run 59 built-in static checks (49 line rules + 10 whole-file/repo checks) with secret masking and SARIF output (`scripts/loophole_scanner.py`)
+- Watch 6-step audit progress and 19 web / 20 mobile controls on a `127.0.0.1` live dashboard with PDF export (`scripts/audit_tracker_cli.py`)
+- Run passive or owner-initiated logged-in OWASP ZAP DAST scans (`scripts/zap_web_scan.py`, `scripts/zap_proxy_crawl.py`)
+- Test Firebase Security Rules and Supabase RLS locally without touching production (`scripts/backend_lab.py`)
+
+## Documentation
+
+- [Full Knowledge Base (llms-full.txt)](https://engrshoaibh.github.io/owasp-security-audit-skill/llms-full.txt): Complete self-contained guide, all 9 AI tool installs, CLI flags, 59 checks, 16 reference modules, and FAQ.
+- [Landing Page](https://engrshoaibh.github.io/owasp-security-audit-skill/): Interactive beginner setup guide and prompt library.
+- [README.md](https://github.com/engrshoaibh/owasp-security-audit-skill/blob/main/README.md): Plain-English user guide for non-technical users.
+- [TECHNICAL.md](https://github.com/engrshoaibh/owasp-security-audit-skill/blob/main/docs/TECHNICAL.md): Complete CLI, CI/CD, pre-commit, ZAP, tracker API, and rule-family reference.
+- [Example Prompts](https://github.com/engrshoaibh/owasp-security-audit-skill/blob/main/examples/prompts.md): Copy-paste prompts for every workflow.
+- [OWASP Juice Shop Report](https://github.com/engrshoaibh/owasp-security-audit-skill/blob/main/examples/juice-shop-report.md): Real audit output example.
+- [Contributing](https://github.com/engrshoaibh/owasp-security-audit-skill/blob/main/CONTRIBUTING.md): How to add rules, checklists, and tests.
+- [Security Policy](https://github.com/engrshoaibh/owasp-security-audit-skill/blob/main/SECURITY.md): Private vulnerability reporting.
+
+## Optional Deep References
+
+- [Untrusted Repo Intake](https://github.com/engrshoaibh/owasp-security-audit-skill/blob/main/references/untrusted-repo-intake.md)
+- [Secure by Design](https://github.com/engrshoaibh/owasp-security-audit-skill/blob/main/references/secure-by-design.md)
+- [Core Baseline & Auth](https://github.com/engrshoaibh/owasp-security-audit-skill/blob/main/references/core-baseline-auth.md)
+- [Access Control Review](https://github.com/engrshoaibh/owasp-security-audit-skill/blob/main/references/access-control-review.md)
+- [OWASP Mapping](https://github.com/engrshoaibh/owasp-security-audit-skill/blob/main/references/owasp-mapping.md)
+- [ZAP Authenticated Full Scan](https://github.com/engrshoaibh/owasp-security-audit-skill/blob/main/references/zap-authenticated-full-scan.md)
+- [BaaS Backend Testing](https://github.com/engrshoaibh/owasp-security-audit-skill/blob/main/references/baas-backend-testing.md)

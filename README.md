@@ -12,7 +12,7 @@ Check your apps for leaked passwords, security holes, and hidden malware — jus
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-555555)](LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/engrshoaibh/owasp-security-audit-skill/badge)](https://scorecard.dev/viewer/?uri=github.com/engrshoaibh/owasp-security-audit-skill)
 
-[**🚀 Easy Setup**](#-easy-setup-3-minutes) · [**💬 What to Ask**](#-what-you-can-ask-your-ai) · [**📊 Live Dashboard**](#-see-progress-live-in-your-browser) · [**🔒 Safety Promise**](#-safety-promise) · [**⚙️ Technical Guide (Developers)**](docs/TECHNICAL.md)
+[**🌐 Website**](https://engrshoaibh.github.io/owasp-security-audit-skill/) · [**🚀 Easy Setup**](#-easy-setup-3-minutes) · [**💬 What to Ask**](#-what-you-can-ask-your-ai) · [**📊 Live Dashboard**](#-see-progress-live-in-your-browser) · [**🔒 Safety Promise**](#-safety-promise) · [**⚙️ Technical Guide (Developers)**](docs/TECHNICAL.md)
 
 </div>
 

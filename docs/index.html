@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OWASP Security Skill — AI Coding Agent Security Audit &amp; Loophole Scanner</title>
+  <meta name="description" content="Free, zero-dependency OWASP security audit skill for Claude Code, Cursor, Google Antigravity, Windsurf, GitHub Copilot, Gemini CLI, and Codex. Catch hidden npm malware before running repos, audit apps against OWASP Top 10:2025, and track fixes live.">
+  <meta name="keywords" content="OWASP, AI coding agent, security audit, Claude Code skill, Cursor security rules, Antigravity skill, GitHub Copilot, Codex, Gemini CLI, npm malware scanner, loophole scanner, DevSecOps">
+  <meta name="author" content="Shoaib Hassan">
+  <meta name="robots" content="index, follow">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="canonical" href="https://engrshoaibh.github.io/owasp-security-audit-skill/">
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="OWASP Security Skill — AI Coding Agent Security Audit &amp; Loophole Scanner">
+  <meta property="og:description" content="Free, zero-dependency OWASP security audit skill for Claude Code, Cursor, Antigravity, Windsurf, Copilot, Gemini CLI, and Codex. Catch hidden malware before running repos and audit apps in plain English.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://engrshoaibh.github.io/owasp-security-audit-skill/">
+  <meta property="og:image" content="https://engrshoaibh.github.io/owasp-security-audit-skill/tracker-dashboard.png">
+  <meta property="og:image:alt" content="Live audit tracker dashboard showing 6 audit steps, 19 security controls, and prioritized findings">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="OWASP Security Skill for AI Coding Agents">
+  <meta name="twitter:description" content="59 built-in security checks, untrusted repo malware detection, day-one secure setup, and a live local dashboard. Zero Python dependencies.">
+  <meta name="twitter:image" content="https://engrshoaibh.github.io/owasp-security-audit-skill/tracker-dashboard.png">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- Structured Data: SoftwareApplication -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "OWASP Security Skill",
+    "description": "Free, zero-dependency OWASP security audit skill and loophole scanner for AI coding agents including Claude Code, Google Antigravity, Cursor, Windsurf, GitHub Copilot, Gemini CLI, Cline, Aider, and OpenAI Codex.",
+    "url": "https://engrshoaibh.github.io/owasp-security-audit-skill/",
+    "codeRepository": "https://github.com/engrshoaibh/owasp-security-audit-skill",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Windows, macOS, Linux",
+    "softwareVersion": "0.5.0",
+    "license": "https://www.apache.org/licenses/LICENSE-2.0",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "author": {
+      "@type": "Person",
+      "name": "Shoaib Hassan",
+      "url": "https://github.com/engrshoaibh"
+    },
+    "featureList": [
+      "Untrusted repository malware intake scanner before running npm install",
+      "Day-one secure project setup with native security rules for 7 AI tools",
+      "59 built-in checks (49 line rules and 10 whole-file/repo checks) using only Python standard library",
+      "OWASP Top 10:2025, ASVS, MASVS, API Top 10:2023, and LLM Top 10:2025 aligned",
+      "Live local browser audit tracker dashboard (19 web / 20 mobile controls) with PDF export",
+      "Pre-commit hook, GitHub Actions CI template, OWASP ZAP DAST workflow, and local Firebase/Supabase lab"
+    ]
+  }
+  </script>
+
+  <!-- Structured Data: FAQPage -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Which AI coding tools work with OWASP Security Skill?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "It works with Claude Code, Google Antigravity, Cursor, Windsurf, GitHub Copilot, Gemini CLI, Cline, Aider, and OpenAI Codex (plus any agent that reads AGENTS.md). You can install it for one project to share with your team or globally across all projects."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Do I need security expertise or extra paid tools to use it?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. You ask questions in plain English and only need Python 3.10+ on your computer. Every core script uses the Python standard library with zero runtime dependencies and no API keys required. Optional scanners such as Gitleaks, Trivy, Semgrep, or OWASP ZAP are only installed if you explicitly approve."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does it protect against fake client projects and npm malware?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Before you run npm install or trust an unknown folder from Fiverr, Upwork, LinkedIn, or a take-home test, scripts/repo_intake.py inspects it read-only without executing code. It flags suspicious .npmrc tokens, install scripts, unused scoped packages, hidden require() calls in config files, obfuscated code, auto-run VS Code tasks, devcontainer commands, setup.py, and Gradle scripts, giving a clear DO NOT RUN, REVIEW FIRST, or NO KNOWN TRAPS verdict."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is my code or secret data uploaded anywhere?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Scans are read-only and run locally on your machine. Passwords, tokens, and API keys are masked in every report, JSON/SARIF output, live tracker view, and PDF. The live dashboard binds strictly to 127.0.0.1 and keeps its write key outside the URL."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Which OWASP standards and checks are included?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The skill aligns with OWASP Top 10:2025, ASVS, MASVS for mobile, API Security Top 10:2023, and LLM Top 10:2025. The built-in scanner includes 59 checks (49 line rules and 10 whole-file/repo checks) covering leaked secrets (including GCP service accounts and Azure keys), SQL/NoSQL/OS injection (including Go database/sql and pgx), XSS, JWT/TLS/CORS, Django settings and csrf_exempt, Firebase rules, Supabase RLS, Flutter/Android/iOS, AI/LLM/MCP risks, Docker, Kubernetes, Terraform, and GitHub Actions."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can developers run it without an AI agent in CI or pre-commit?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Every script runs standalone from the terminal with Markdown, JSON, and SARIF outputs plus --fail-on gates. The repository also ships a GitHub Actions security workflow template and an official pre-commit hook (owasp-loophole-scan, targeting v0.6.0)."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" id="brand-link">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </span>
+        <span>OWASP Security Skill</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a href="#setup">Setup</a>
+        <a href="#prompts">Prompts</a>
+        <a href="#dashboard">Dashboard</a>
+        <a href="#coverage">Coverage</a>
+        <a href="#faq">FAQ</a>
+        <a class="nav-cta" href="https://github.com/engrshoaibh/owasp-security-audit-skill" target="_blank" rel="noopener noreferrer" id="header-github-link">
+          GitHub
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero" id="top">
+      <div class="container hero-grid">
+        <div>
+          <h1>Security audits for AI coding agents, in plain English.</h1>
+          <p class="hero-lead">
+            Give your AI coding assistant a built-in security expert. Catch leaked passwords, risky settings, and hidden malware in projects from strangers — without learning security jargon.
+          </p>
+          <div class="btn-row">
+            <a class="btn btn-primary" href="#setup" id="hero-setup-cta">Start 3-Minute Setup</a>
+            <a class="btn btn-secondary" href="https://github.com/engrshoaibh/owasp-security-audit-skill/blob/main/docs/TECHNICAL.md" target="_blank" rel="noopener noreferrer" id="hero-tech-cta">Technical CLI Guide</a>
+          </div>
+          <div class="hero-meta" aria-label="Key project details">
+            <span>59 built-in checks</span>
+            <span>Zero Python dependencies</span>
+            <span>OpenSSF Scorecard 7.4/10</span>
+            <span>Apache 2.0</span>
+          </div>
+        </div>
+
+        <aside class="install-card" aria-label="Quick install">
+          <div class="install-card-header">
+            <span class="install-card-title">Quick Install</span>
+            <span class="install-card-hint">Python 3.10+ only</span>
+          </div>
+
+          <div class="segmented" role="tablist" aria-label="Quick install method" id="hero-mode-tabs">
+            <button type="button" class="seg-btn" role="tab" id="hero-mode-ai" data-mode="ai" aria-selected="true">Ask Your AI</button>
+            <button type="button" class="seg-btn" role="tab" id="hero-mode-claude" data-mode="claude" aria-selected="false">Claude Plugin</button>
+            <button type="button" class="seg-btn" role="tab" id="hero-mode-clone" data-mode="clone" aria-selected="false">Git Clone</button>
+          </div>
+
+          <div class="code-panel">
+            <div class="code-panel-bar">
+              <span class="code-label" id="hero-code-label">Paste into your AI chat</span>
+              <button type="button" class="copy-btn" id="hero-copy-btn">Copy</button>
+            </div>
+            <pre><code id="hero-code-block" style="background:none;border:none;padding:0;color:inherit;font-size:inherit;">Install the OWASP security skill from https://github.com/engrshoaibh/owasp-security-audit-skill for this AI tool.</code></pre>
+          </div>
+
+          <p class="install-card-note" id="hero-mode-note">
+            No terminal needed — your AI downloads and places the skill in the right folder for itself.
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- What It Does -->
+    <section class="section" id="capabilities">
+      <div class="container">
+        <div class="section-head">
+          <h2>Built for everyday safety, not just specialists</h2>
+          <p>Ask one clear question in your AI chat. The skill runs read-only checks, explains each finding plainly, and gives you the exact file, line, and fix.</p>
+        </div>
+
+        <div class="cap-grid">
+          <article class="cap-card">
+            <div class="cap-num">01</div>
+            <h3>Check unknown projects before running them</h3>
+            <p>Got a freelancer repo on Fiverr, Upwork, LinkedIn, or a job take-home test? Scan it read-only before running <code>npm install</code> to catch hidden tokens, obfuscated loaders, and auto-run editor traps.</p>
+          </article>
+
+          <article class="cap-card">
+            <div class="cap-num">02</div>
+            <h3>Set up new apps safely from day one</h3>
+            <p>Add a one-page security plan, permanent rules for each AI tool you use, secret-blocking pre-commit checks, Dependabot, and GitHub Actions scanning — without overwriting existing files.</p>
+          </article>
+
+          <article class="cap-card">
+            <div class="cap-num">03</div>
+            <h3>Audit web, mobile, API, AI, and cloud code</h3>
+            <p>Run 59 zero-dependency checks covering leaked secrets, injection, broken auth, Django, Firebase rules, Supabase RLS, Flutter/Android/iOS, LLM agents, Docker, Kubernetes, Terraform, and CI workflows.</p>
+          </article>
+
+          <article class="cap-card">
+            <div class="cap-num">04</div>
+            <h3>Watch progress live and save a PDF report</h3>
+            <p>A private browser dashboard on <code>127.0.0.1</code> updates step by step as findings are confirmed, fixed, or dismissed — with a one-click PDF export and spreadsheet-ready control row.</p>
+          </article>
+        </div>
+
+        <div class="tools-strip">
+          <span class="tools-strip-label">Works with</span>
+          <span class="tools-strip-list">Claude Code · Google Antigravity · Cursor · Windsurf · GitHub Copilot · Gemini CLI · Cline · Aider · OpenAI Codex</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Setup -->
+    <section class="section section-alt" id="setup">
+      <div class="container">
+        <div class="section-head">
+          <h2>Set up in 3 minutes</h2>
+          <p>Start with the 1-minute check below, then choose your AI coding app to copy the exact install steps.</p>
+        </div>
+
+        <div class="prereq-bar">
+          <div class="prereq-item">
+            <strong>1. Python 3.10+</strong>
+            <span>Free from <a href="https://www.python.org/downloads/" target="_blank" rel="noopener noreferrer">python.org/downloads</a>. On Windows, tick <em>Add Python to PATH</em>. Verify with <code>python --version</code>.</span>
+          </div>
+          <div class="prereq-item">
+            <strong>2. One AI coding app</strong>
+            <span>Open your project in Claude Code, Cursor, Antigravity, Windsurf, Copilot, Gemini CLI, Cline, Aider, or Codex.</span>
+          </div>
+          <div class="prereq-item">
+            <strong>3. No paid accounts or keys</strong>
+            <span>Everything core runs offline using only Python's standard library. Extra scanners are optional and always ask first.</span>
+          </div>
+        </div>
+
+        <div class="tab-bar" role="tablist" aria-label="Choose your AI tool" id="tool-tabs">
+          <button type="button" class="tool-tab" role="tab" id="tab-claude" data-tool="claude" aria-selected="true" aria-controls="setup-panel">Claude Code</button>
+          <button type="button" class="tool-tab" role="tab" id="tab-antigravity" data-tool="antigravity" aria-selected="false" aria-controls="setup-panel">Google Antigravity</button>
+          <button type="button" class="tool-tab" role="tab" id="tab-cursor" data-tool="cursor" aria-selected="false" aria-controls="setup-panel">Cursor</button>
+          <button type="button" class="tool-tab" role="tab" id="tab-windsurf" data-tool="windsurf" aria-selected="false" aria-controls="setup-panel">Windsurf</button>
+          <button type="button" class="tool-tab" role="tab" id="tab-copilot" data-tool="copilot" aria-selected="false" aria-controls="setup-panel">GitHub Copilot</button>
+          <button type="button" class="tool-tab" role="tab" id="tab-gemini" data-tool="gemini" aria-selected="false" aria-controls="setup-panel">Gemini CLI</button>
+          <button type="button" class="tool-tab" role="tab" id="tab-cline" data-tool="cline" aria-selected="false" aria-controls="setup-panel">Cline</button>
+          <button type="button" class="tool-tab" role="tab" id="tab-aider" data-tool="aider" aria-selected="false" aria-controls="setup-panel">Aider</button>
+          <button type="button" class="tool-tab" role="tab" id="tab-codex" data-tool="codex" aria-selected="false" aria-controls="setup-panel">Codex / AGENTS.md</button>
+        </div>
+
+        <div class="setup-panel" id="setup-panel" role="tabpanel" aria-labelledby="tab-claude">
+          <div class="setup-panel-head">
+            <h3 id="setup-tool-name">Claude Code</h3>
+            <span class="install-card-hint" id="setup-tool-scope">Plugin, global, or single project</span>
+          </div>
+          <p class="setup-panel-desc" id="setup-tool-desc">
+            Install as a plugin for easy updates with <code>/plugin</code>, or clone directly into your personal or project skills folder.
+          </p>
+
+          <div class="setup-steps">
+            <div>
+              <div class="step-label" id="setup-step1-label">Step 1 — Run this command in your terminal</div>
+              <div class="code-panel">
+                <div class="code-panel-bar">
+                  <span class="code-label" id="setup-step1-meta">Terminal</span>
+                  <button type="button" class="copy-btn" id="setup-copy-1">Copy command</button>
+                </div>
+                <pre><code id="setup-step1-code" style="background:none;border:none;padding:0;color:inherit;font-size:inherit;">claude plugin marketplace add engrshoaibh/owasp-security-audit-skill
+claude plugin install owasp-security-audit@owasp-security-audit-skill</code></pre>
+              </div>
+            </div>
+
+            <div id="setup-step2-wrap">
+              <div class="step-label" id="setup-step2-label">Alternative — Install directly with git clone</div>
+              <div class="code-panel">
+                <div class="code-panel-bar">
+                  <span class="code-label" id="setup-step2-meta">All projects (or drop ~/ for one project)</span>
+                  <button type="button" class="copy-btn" id="setup-copy-2">Copy snippet</button>
+                </div>
+                <pre><code id="setup-step2-code" style="background:none;border:none;padding:0;color:inherit;font-size:inherit;">git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git ~/.claude/skills/owasp-security-audit</code></pre>
+              </div>
+            </div>
+          </div>
+
+          <p class="setup-note" id="setup-tool-note">
+            To share the skill with your whole team inside one repository, clone it into <code>.claude/skills/owasp-security-audit</code> and commit that folder.
+          </p>
+        </div>
+
+        <div class="verify-box">
+          <div>
+            <h3>Confirm it worked in 10 seconds</h3>
+            <p>Open your project in your AI tool and ask this question (or run <code>/owasp-security-audit</code> in Claude Code). You will see the 7-option menu on the right.</p>
+            <div class="verify-prompt">What can the security skill do?</div>
+          </div>
+          <div class="code-panel">
+            <div class="code-panel-bar">
+              <span class="code-label">Expected reply</span>
+            </div>
+            <pre>OWASP Security Skill: what would you like to do?
+
+ 1. Check a project before running it
+ 2. Set up a new project securely
+ 3. Add security rules for your AI tools
+ 4. Quick check of my changes
+ 5. Full security audit
+ 6. Test a running app
+ 7. Block insecure code in CI
+
+Reply with a number, or just describe what you need.</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Copy-Paste Prompts -->
+    <section class="section" id="prompts">
+      <div class="container">
+        <div class="section-head">
+          <h2>What to ask your AI</h2>
+          <p>No commands to memorize. Pick the situation that fits and paste the prompt directly into your chat.</p>
+        </div>
+
+        <div class="prompt-list">
+          <div class="prompt-row">
+            <div class="prompt-goal">
+              <strong>Check a project someone sent me</strong>
+              <span>Verdict (DO NOT RUN / REVIEW FIRST / NO KNOWN TRAPS) before you run anything.</span>
+            </div>
+            <div class="prompt-quote">A client sent me this project. Check it before I run anything.</div>
+            <button type="button" class="copy-btn copy-btn-light" id="copy-prompt-1" data-prompt="A client sent me this project. Check it before I run anything.">Copy prompt</button>
+          </div>
+
+          <div class="prompt-row">
+            <div class="prompt-goal">
+              <strong>Start a new app safely</strong>
+              <span>Checks what is missing and adds guardrails, threat model, and CI safely.</span>
+            </div>
+            <div class="prompt-quote">Set up this project securely from day one.</div>
+            <button type="button" class="copy-btn copy-btn-light" id="copy-prompt-2" data-prompt="Set up this project securely from day one.">Copy prompt</button>
+          </div>
+
+          <div class="prompt-row">
+            <div class="prompt-goal">
+              <strong>Add always-on AI security rules</strong>
+              <span>Writes native safety rules for each AI tool so your whole team shares them.</span>
+            </div>
+            <div class="prompt-quote">Add security rules for Claude Code and Cursor.</div>
+            <button type="button" class="copy-btn copy-btn-light" id="copy-prompt-3" data-prompt="Add security rules for Claude Code and Cursor.">Copy prompt</button>
+          </div>
+
+          <div class="prompt-row">
+            <div class="prompt-goal">
+              <strong>Quick check before pushing</strong>
+              <span>Takes ~2 minutes, checks only your recent edits, installs nothing.</span>
+            </div>
+            <div class="prompt-quote">Quick security check of my changes.</div>
+            <button type="button" class="copy-btn copy-btn-light" id="copy-prompt-4" data-prompt="Quick security check of my changes.">Copy prompt</button>
+          </div>
+
+          <div class="prompt-row">
+            <div class="prompt-goal">
+              <strong>Full audit of an existing app</strong>
+              <span>Runs all 6 steps, opens the live browser dashboard, and exports a PDF report.</span>
+            </div>
+            <div class="prompt-quote">Audit this project for security issues.</div>
+            <button type="button" class="copy-btn copy-btn-light" id="copy-prompt-5" data-prompt="Audit this project for security issues.">Copy prompt</button>
+          </div>
+
+          <div class="prompt-row">
+            <div class="prompt-goal">
+              <strong>Test a running local or staging app</strong>
+              <span>Runs a safe passive OWASP ZAP scan against an app you own.</span>
+            </div>
+            <div class="prompt-quote">Run a passive ZAP scan on http://localhost:3000.</div>
+            <button type="button" class="copy-btn copy-btn-light" id="copy-prompt-6" data-prompt="Run a passive ZAP scan on http://localhost:3000.">Copy prompt</button>
+          </div>
+
+          <div class="prompt-row">
+            <div class="prompt-goal">
+              <strong>Block insecure code in GitHub</strong>
+              <span>Adds automated secret, code, and dependency checks to every pull request.</span>
+            </div>
+            <div class="prompt-quote">Add a security check to our GitHub Actions.</div>
+            <button type="button" class="copy-btn copy-btn-light" id="copy-prompt-7" data-prompt="Add a security check to our GitHub Actions.">Copy prompt</button>
+          </div>
+        </div>
+
+        <p class="section-foot">
+          Want more? Browse all <a href="https://github.com/engrshoaibh/owasp-security-audit-skill/blob/main/examples/prompts.md" target="_blank" rel="noopener noreferrer">copy-paste prompts on GitHub</a>, including Flutter/Firebase, Supabase RLS, IDOR review, and LLM agent checks.
+        </p>
+      </div>
+    </section>
+
+    <!-- Live Dashboard -->
+    <section class="section section-alt" id="dashboard">
+      <div class="container">
+        <div class="section-head">
+          <h2>See progress live in your browser</h2>
+          <p>Every audit starts a private local dashboard on <code>127.0.0.1</code> that updates automatically as findings are discovered, fixed, or dismissed.</p>
+        </div>
+
+        <div class="dashboard-controls" role="tablist" aria-label="Dashboard view">
+          <button type="button" class="seg-btn" role="tab" id="view-web-btn" aria-selected="true" data-view="web">Web App (19 controls)</button>
+          <button type="button" class="seg-btn" role="tab" id="view-mobile-btn" aria-selected="false" data-view="mobile">Mobile / Flutter (20 controls)</button>
+        </div>
+
+        <figure class="dashboard-frame" style="margin:0;">
+          <img id="dashboard-img" src="tracker-dashboard.png" alt="Live audit tracker dashboard showing the 6-step audit pipeline, 19 web security controls, and findings feed" width="1440" height="1058">
+          <figcaption class="dashboard-caption" id="dashboard-caption">
+            Web audit view: 6-step pipeline, 19 tracking-sheet controls, gate approvals, and live findings feed.
+          </figcaption>
+        </figure>
+
+        <div class="highlight-row">
+          <div class="highlight-item">
+            <h3>Automatic stack detection</h3>
+            <p>Switches cleanly between 19 web controls and 20 mobile controls, hiding checks your app doesn't use.</p>
+          </div>
+          <div class="highlight-item">
+            <h3>Local-only privacy</h3>
+            <p>Binds strictly to <code>127.0.0.1</code>. Only the agent can write using a local key stored outside the URL.</p>
+          </div>
+          <div class="highlight-item">
+            <h3>One-click PDF &amp; sheet row</h3>
+            <p>Download a PDF summary or copy a tab-separated row straight into your spreadsheet. See the <a href="https://github.com/engrshoaibh/owasp-security-audit-skill/blob/main/examples/juice-shop-report.md" target="_blank" rel="noopener noreferrer">Juice Shop report</a>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Coverage & Safety -->
+    <section class="section" id="coverage">
+      <div class="container">
+        <div class="section-head">
+          <h2>Standards coverage &amp; safety promise</h2>
+          <p>59 built-in checks (49 line rules + 10 whole-file and repo checks) paired with 16 focused OWASP reference modules loaded only when your stack needs them.</p>
+        </div>
+
+        <div class="split-grid">
+          <div class="table-card">
+            <table class="coverage-table">
+              <thead>
+                <tr>
+                  <th scope="col">Area</th>
+                  <th scope="col">Stacks &amp; Checks</th>
+                  <th scope="col">OWASP Alignment</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Web apps</td>
+                  <td>React, Next.js, Vue, Angular, Svelte, Express, NestJS, Django, FastAPI, Laravel, Spring, .NET, Rails, Go</td>
+                  <td>Top 10:2025, ASVS</td>
+                </tr>
+                <tr>
+                  <td>Mobile apps</td>
+                  <td>Flutter, Android, iOS (<code>AndroidManifest.xml</code>, <code>Info.plist</code>, <code>SharedPreferences</code>)</td>
+                  <td>MASVS</td>
+                </tr>
+                <tr>
+                  <td>BaaS backends</td>
+                  <td>Firebase Security Rules, Supabase RLS, local emulator lab</td>
+                  <td>Top 10:2025</td>
+                </tr>
+                <tr>
+                  <td>APIs &amp; databases</td>
+                  <td>REST, GraphQL, SQL, NoSQL, ORMs (including Go <code>database/sql</code> &amp; <code>pgx</code>)</td>
+                  <td>API Top 10:2023</td>
+                </tr>
+                <tr>
+                  <td>AI, LLM &amp; MCP</td>
+                  <td>Prompt injection, RAG poisoning, unsafe model loads, agent tools, loop limits</td>
+                  <td>LLM Top 10:2025</td>
+                </tr>
+                <tr>
+                  <td>Cloud &amp; CI/CD</td>
+                  <td>Docker, Kubernetes, Terraform, GitHub Actions, pre-commit hooks, GCP &amp; Azure keys</td>
+                  <td>CI/CD, Docker &amp; IaC</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <aside class="safety-card">
+            <h3>Six-point safety promise</h3>
+            <ul class="safety-list">
+              <li><strong>Read-only by default:</strong> Scans read files without executing your project's code.</li>
+              <li><strong>Always asks first:</strong> Requests approval before installing tools, making network checks, or testing running apps.</li>
+              <li><strong>Secrets stay masked:</strong> Passwords and API keys are redacted in every report, JSON, SARIF, tracker, and PDF.</li>
+              <li><strong>Local-only dashboard:</strong> Listens on <code>127.0.0.1</code> only and never uploads your report.</li>
+              <li><strong>Never attacks production:</strong> Active ZAP testing is strictly for owned localhost or staging apps.</li>
+              <li><strong>Treats code as data:</strong> Prompt-injection text in comments or READMEs is reported, never obeyed.</li>
+            </ul>
+            <div class="tech-link-bar">
+              Want CLI flags, CI templates, ZAP commands, and the full 59-check breakdown? Read <a href="https://github.com/engrshoaibh/owasp-security-audit-skill/blob/main/docs/TECHNICAL.md" target="_blank" rel="noopener noreferrer"><strong>docs/TECHNICAL.md</strong></a>.
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section section-alt" id="faq">
+      <div class="container">
+        <div class="section-head">
+          <h2>Frequently asked questions</h2>
+          <p>Quick answers for beginners, teams, and developers evaluating the skill.</p>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>Which AI coding tools work with OWASP Security Skill?</summary>
+            <div class="faq-answer">
+              It works with Claude Code, Google Antigravity, Cursor, Windsurf, GitHub Copilot, Gemini CLI, Cline, Aider, and OpenAI Codex (plus any agent that reads <code>AGENTS.md</code>). You can install it for one project to share with your team or globally across all projects.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Do I need security expertise or extra paid tools to use it?</summary>
+            <div class="faq-answer">
+              No. You ask questions in plain English and only need Python 3.10+ on your computer. Every core script uses the Python standard library with zero runtime dependencies and no API keys required. Optional scanners such as Gitleaks, Trivy, Semgrep, or OWASP ZAP are only installed if you explicitly approve.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>How does it protect against fake client projects and npm malware?</summary>
+            <div class="faq-answer">
+              Before you run <code>npm install</code> or trust an unknown folder from Fiverr, Upwork, LinkedIn, or a take-home test, <code>scripts/repo_intake.py</code> inspects it read-only without executing code. It flags suspicious <code>.npmrc</code> tokens, install scripts, unused scoped packages, hidden <code>require()</code> calls in config files, obfuscated code, auto-run VS Code tasks, devcontainer commands, <code>setup.py</code>, and Gradle scripts, giving a clear <strong>DO NOT RUN</strong>, <strong>REVIEW FIRST</strong>, or <strong>NO KNOWN TRAPS</strong> verdict.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Is my code or secret data uploaded anywhere?</summary>
+            <div class="faq-answer">
+              No. Scans are read-only and run locally on your machine. Passwords, tokens, and API keys are masked in every report, JSON/SARIF output, live tracker view, and PDF. The live dashboard binds strictly to <code>127.0.0.1</code> and keeps its write key outside the URL.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Which OWASP standards and checks are included?</summary>
+            <div class="faq-answer">
+              The skill aligns with OWASP Top 10:2025, ASVS, MASVS for mobile, API Security Top 10:2023, and LLM Top 10:2025. The built-in scanner includes 59 checks (49 line rules and 10 whole-file/repo checks) covering leaked secrets (including GCP service accounts and Azure keys), SQL/NoSQL/OS injection (including Go <code>database/sql</code> and <code>pgx</code>), XSS, JWT/TLS/CORS, Django settings and <code>csrf_exempt</code>, Firebase rules, Supabase RLS, Flutter/Android/iOS, AI/LLM/MCP risks, Docker, Kubernetes, Terraform, and GitHub Actions.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Can developers run it without an AI agent in CI or pre-commit?</summary>
+            <div class="faq-answer">
+              Yes. Every script runs standalone from the terminal with Markdown, JSON, and SARIF outputs plus <code>--fail-on</code> gates. The repository also ships a GitHub Actions security workflow template and an official pre-commit hook (<code>owasp-loophole-scan</code>, targeting <code>v0.6.0</code>).
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>OWASP Security Skill</strong>
+        <p style="font-size:0.88rem;margin-top:4px;">Open-source security workflows and zero-dependency scanner for AI coding agents.</p>
+      </div>
+
+      <nav class="footer-links" aria-label="Footer navigation">
+        <a href="https://github.com/engrshoaibh/owasp-security-audit-skill" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+        <a href="https://github.com/engrshoaibh/owasp-security-audit-skill/blob/main/docs/TECHNICAL.md" target="_blank" rel="noopener noreferrer">TECHNICAL.md</a>
+        <a href="llms.txt">llms.txt</a>
+        <a href="llms-full.txt">llms-full.txt</a>
+        <a href="https://github.com/engrshoaibh/owasp-security-audit-skill/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a>
+        <a href="https://github.com/engrshoaibh/owasp-security-audit-skill/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy</a>
+        <a href="https://scorecard.dev/viewer/?uri=github.com/engrshoaibh/owasp-security-audit-skill" target="_blank" rel="noopener noreferrer">OpenSSF Scorecard</a>
+        <a href="https://github.com/engrshoaibh/owasp-security-audit-skill/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Apache 2.0 License</a>
+      </nav>
+
+      <div class="footer-note">
+        <span>Maintained by <a href="https://github.com/engrshoaibh" target="_blank" rel="noopener noreferrer">Shoaib Hassan</a> and contributors.</span>
+        <span>Built with vanilla HTML, CSS, and JavaScript. No tracking cookies or analytics.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

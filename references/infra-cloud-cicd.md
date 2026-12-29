@@ -24,7 +24,7 @@ Evaluate ONLY the section(s) matching the confirmed infrastructure.
 - [ ] **12A.7** **Minimal, Pinned, Scanned Images**: Multi-stage builds exclude compilers/dev tools; base images use minimal variants (distroless/Alpine) pinned by version/digest and scanned with Trivy/Grype; memory/CPU limits and `HEALTHCHECK` are configured.
 
 ## 12B. Kubernetes Security [SKIP IF NOT USING K8S]
-- [ ] **12B.1** **Pod Security Standards (Restricted)**: Enforce `runAsNonRoot: true`, `allowPrivilegeEscalation: false`, `capabilities: { drop: ["ALL"] }`, `readOnlyRootFilesystem: true`, and `seccompProfile: RuntimeDefault`. Reject `privileged: true`, `hostNetwork`/`hostPID`, and `hostPath` mounts (scanner `K8S-01`).
+- [ ] **12B.1** **Pod Security Standards (Restricted)**: Enforce `runAsNonRoot: true`, `allowPrivilegeEscalation: false`, `capabilities: { drop: ["ALL"] }`, `readOnlyRootFilesystem: true`, and `seccompProfile: RuntimeDefault`. Reject `privileged: true`, `hostNetwork`/`hostPID`, and `hostPath` mounts (scanner `K8S-01` / `K8S-02`).
 - [ ] **12B.2** **RBAC Least Privilege**: Avoid wildcard `*` in Roles/ClusterRoles; avoid `cluster-admin` ServiceAccounts; set `automountServiceAccountToken: false` when pods don't call K8s API.
 - [ ] **12B.3** **NetworkPolicies**: Default-deny ingress/egress NetworkPolicies restrict pod-to-pod lateral movement across namespaces.
 - [ ] **12B.4** **Secrets Protection**: Sensitive values use External Secrets Operator / KMS-encrypted Secrets (never plain ConfigMaps); `etcd` is encrypted at rest.
@@ -40,8 +40,8 @@ Evaluate ONLY the section(s) matching the confirmed infrastructure.
 ## 12D. Infrastructure as Code (IaC) & Cloud [SKIP IF NOT USING]
 - [ ] **12D.1** IaC templates (Terraform/OpenTofu/CloudFormation/Pulumi) are scanned in CI (`Checkov`, `Trivy config`, `TFLint`).
 - [ ] **12D.2** Terraform state files are stored remotely in encrypted, versioned, locked, private storage (never committed to git — `.tfstate` contains plaintext secrets).
-- [ ] **12D.3** Object storage (S3/GCS/Azure Blob) blocks public access by default and enforces encryption at rest + TLS in transit.
-- [ ] **12D.4** Cloud IAM avoids `*` actions/resources; workloads use short-lived IAM roles/OIDC instead of static access keys; security groups avoid `0.0.0.0/0` on DB/SSH/admin ports.
+- [ ] **12D.3** Object storage (S3/GCS/Azure Blob) blocks public access by default and enforces encryption at rest + TLS in transit (scanner `IAC-01`: public S3 ACL in Terraform).
+- [ ] **12D.4** Cloud IAM avoids `*` actions/resources; workloads use short-lived IAM roles/OIDC instead of static access keys; security groups avoid `0.0.0.0/0` on DB/SSH/admin ports (scanner `IAC-02`: Terraform ingress).
 - [ ] **12D.5** Cloud metadata endpoints require IMDSv2 (`http_tokens = "required"`) and restrict container/pod access.
 
 ## 12E. Serverless / FaaS Security [SKIP IF NOT USING]

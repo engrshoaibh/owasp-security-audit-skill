@@ -58,7 +58,10 @@ Other outputs:
 
 **Verdict:** Not approved | Approved with accepted risks | Approved
 **Scope:** <stack>, <commit / branch>, <date>
-**Coverage:** static ✓ · secrets ✓ · SCA ✓ · DAST skipped (no staging URL) · manual review of auth and data access ✓
+**Scans run:** loophole_scanner · gitleaks dir + git · osv-scanner (3 lockfiles: `package-lock.json`,
+`functions/package-lock.json`, `pubspec.lock`) · DAST skipped (no staging URL) · manual review of auth and data access
+**Findings:** 7 confirmed · 5 downgraded or dismissed (listed below) · 2 need review
+**Release:** Not ready: fix F-1 and F-2 first.
 
 | Critical | High | Medium | Low | Needs review |
 |:---:|:---:|:---:|:---:|:---:|
@@ -79,6 +82,21 @@ Other outputs:
 
 (... one block per finding, Critical → Low ...)
 
+## Dependencies
+
+| Package | Installed | Fixed in (verified) | Advisory | Class | Evidence |
+|:---|:---|:---|:---|:---|:---|
+| http-client-lib | 1.4.0 | 1.4.2 | GHSA-xxxx | Reachable sink | `functions/api.js:30` sends request JSON through it |
+| protobuf-lib | 7.2.4 | 7.2.5 | GHSA-xxxx | Loaded | pulled in by the server SDK at startup; input does not reach it |
+| llm-framework | 0.1.0 | 0.3.0 | GHSA-xxxx | Installed, unused | in `package.json`, never imported |
+| lint-plugin | 2.0.0 | 2.1.0 | GHSA-xxxx | Dev toolchain | lint only |
+
+(Package names and versions above are placeholders.)
+
+## Downgraded or dismissed
+- `SEC-06` `lib/firebase_options.dart:12`: Firebase web API key, a public identifier. No service-account JSON in
+  the client; Firestore rules reviewed (8.1). Informational: restrict the key in the GCP console.
+
 ## Attack chains
 1. F-3 permissive CORS + F-5 missing CSRF token → cross-site account takeover.
 
@@ -87,13 +105,28 @@ Other outputs:
 
 ## Not covered
 - DAST not run (no running instance). Mobile binaries not analysed.
+
+## Next checks
+1. Fix F-1 and the same unparameterized query in 2 other repositories (`src/orders/repo.py:18`, `src/admin/repo.py:51`)
+2. Retest F-2 once the leaked key is rotated
+3. DAST baseline against staging, when a URL is available
+Reply 1, 2, 3 or "all".
 ```
 
 Rules for the register:
 - One finding per root cause; list extra locations under it instead of repeating the finding.
 - Every Critical/High has evidence (the input path), not only the matched line.
 - Fixes are concrete code or config for this project, not generic advice.
-- Mask secrets (first 4 and last 2 characters at most) and say whether the secret must be rotated.
+- Mask secrets (first 4 and last 2 characters at most) and say whether the secret must be rotated. A secret the
+  user pasted in chat is shown by its last 4 characters only.
+- Report only numbers you counted: scans actually run (with the lockfiles or URLs each covered), findings
+  confirmed, findings downgraded or dismissed, and the release line. Do not report a "controls reviewed" count or
+  any other number you did not count.
+- Every dependency row has a reachability class, and every "fixed in" version was checked to exist.
+- Every Critical / High lists the variants searched for (where you looked, what you found), and the register ends
+  with **Next checks**.
+- Commands in the fix (deploy, rules tests, secret binding) use project ids and names copied from the repo's
+  config, not typed from memory.
 
 ## 3. Quick check reply
 
@@ -111,4 +144,148 @@ For a quick check, reply in chat with this shorter form instead of the full regi
 
 Dismissed as false positives: `INJ-03` in `scripts/build.js:12` (constant string).
 Not covered: dependency CVEs, dynamic testing. Ask for a full audit to include them.
+
+Next checks: 1. same missing owner filter in `invoices.ts:58` and `receipts.ts:22`: fix all three · 2. dependency scan.
+Reply 1, 2 or "all".
 ```
+
+## 4. Live tracker session
+
+`scripts/audit_tracker_cli.py start` creates one session per audit in `<project>/.security-skill/tracker/`
+(git-ignored by its own `.gitignore`). The agent appends events with `scripts/tracker_emit.py`; the dashboard,
+sheet row and PDF are all derived from them.
+
+| File | Contents |
+|:---|:---|
+| `<session_id>.json` | `base` snapshot, append-only `events` log, current `snapshot` |
+| `current.json` | active session id, server host / port / pid, dashboard URL (no secrets) |
+| `session.env` | `TRACKER_WRITE_KEY` for the active session (mode 0600; never served, never in the URL) |
+| `<session_id>-report.pdf` | the last PDF export |
+
+Events (`POST /api/s/<id>/events` with header `X-Tracker-Write-Key`; one object or a list of up to 100):
+
+| Type | `data` fields |
+|:---|:---|
+| `session.started` | `mode` (`quick` / `full` / `follow-up` / `dast`), `branch`, `commit` |
+| `step.updated` | `id` (`1`–`6`), `status` (`pending` / `running` / `done` / `skipped`), `note` |
+| `gate.updated` | `id` (`tools_install` / `network_sca` / `dast_url` / `code_edits`), `status` (`pending` / `approved` / `declined` / `done`), `note` |
+| `control.updated` | `id` (id or label), `value`, `finding_ids` (list), `reason` |
+| `finding.upserted` | `id` (`F-1`...), `severity`, `title`, `status` (`open` / `fixed` / `dismissed` / `needs_review`), `where`, `evidence`, `fix`, `reason`, `rule_id`, `owasp`, `cwe`, `confidence`, `control` |
+| `scan.recorded` | `tool`, `summary` (one row per tool; a re-run replaces it) |
+| `session.finalized` | `verdict` (`Not approved` / `Approved with accepted risks` / `Approved`), `report_path` (also `POST /api/s/<id>/finalize`) |
+
+The snapshot also carries `control_set` (`web`, `mobile` or `custom`), `stack` (detected `features` and a
+one-line `summary`) and, per control, `applies` (false when outside the stack) and `hint` (for example
+"Supabase RLS" on Backend Rules).
+
+Rules: findings are upserted by `id`; text is cut to one line and secret-looking strings are masked on arrival;
+after `session.finalized` the steps and gates are frozen (HTTP 409) but findings, controls and the verdict can
+still change for follow-up retests. Read endpoints: `GET /s/<id>` (dashboard), `/api/s/<id>` (snapshot JSON),
+`/api/s/<id>/events` (Server-Sent Events, one `snapshot` event per change), `/api/s/<id>/sheet-row`
+(`?header=1` adds the label row), `/api/s/<id>/report` (print HTML) and `/api/s/<id>/pdf`.
+
+### Sheet row contract
+
+`/api/s/<id>/sheet-row` and the **Copy sheet row** button return the controls' effective values, tab-separated,
+in sheet order. `start` picks the control set from the detected stack (`--profile web|mobile` to force it): the
+**web** set has 19 columns (columns D to V of the team's "Apps Security" sheet), the **mobile** set 20. Each value
+is one of `Critical | High | Medium | Low | Fixed | Pending review | N/A`. Controls outside the detected stack
+are `N/A` in the row and hidden on the board.
+The effective value is the worst severity among the control's open linked findings (or its own rating, if
+worse); `Fixed` once every linked finding is closed and at least one was fixed; otherwise the rating the agent set.
+
+Web set (19):
+
+| # | Label | Id |
+|---:|:---|:---|
+| 1 | Security Rules | `security_rules` |
+| 2 | Storage Access | `storage_access` |
+| 3 | API Keys | `api_keys` |
+| 4 | Authentication & MFA | `authentication` |
+| 5 | Access Control (Roles / IDOR) | `access_control` |
+| 6 | Session & JWT Handling | `session_jwt` |
+| 7 | Input Validation (SQLi / XSS / Injection) | `input_validation` |
+| 8 | CSRF Protection | `csrf` |
+| 9 | Security Headers (CSP, HSTS, X-Frame) | `security_headers` |
+| 10 | HTTPS / TLS Config | `transport_tls` |
+| 11 | CORS Policy | `cors` |
+| 12 | Rate Limiting & Brute Force | `rate_limiting` |
+| 13 | Secrets in Env (no .env / keys in frontend) | `secrets` |
+| 14 | Password Hashing & Crypto | `crypto` |
+| 15 | File Upload Security | `file_uploads` |
+| 16 | SSRF Protection | `ssrf` |
+| 17 | Security Misconfig (debug mode, default creds) | `misconfig` |
+| 18 | Dependency Vulnerabilities (npm audit) | `dependencies` |
+| 19 | Error Handling, Logging & Monitoring | `error_logging` |
+
+Mobile set (20), for Flutter, React Native and native Android / iOS apps. "N/A when" is the stack check that
+marks a control out of scope at start:
+
+| # | Label | Id | N/A when |
+|---:|:---|:---|:---|
+| 1 | Secure Storage (no secrets in SharedPrefs) | `secure_storage` |  |
+| 2 | Hardcoded API Keys / Secrets | `hardcoded_secrets` |  |
+| 3 | Code Obfuscation (--obfuscate) | `obfuscation` |  |
+| 4 | Release Build (debug flags off) | `release_build` |  |
+| 5 | SSL / Certificate Pinning | `cert_pinning` |  |
+| 6 | HTTPS Only (no cleartext traffic) | `https_only` |  |
+| 7 | Auth & Token Handling | `auth_tokens` |  |
+| 8 | Backend Rules (Firebase / Supabase RLS) | `backend_rules` | no Firebase or Supabase |
+| 9 | Firebase App Check / API Abuse | `app_check` | no Firebase or Supabase |
+| 10 | Input Validation & WebView Security | `input_webview` |  |
+| 11 | Platform Channel Security | `platform_channels` | no MethodChannel / EventChannel code, or not Flutter |
+| 12 | Root / Jailbreak & Tamper Detection | `tamper_detection` |  |
+| 13 | Android Manifest (exported, backup, debuggable) | `android_manifest` | no Android target |
+| 14 | iOS ATS & Info.plist | `ios_ats` | no iOS target |
+| 15 | App Permissions (least privilege) | `permissions` |  |
+| 16 | Sensitive Data in Logs | `sensitive_logs` |  |
+| 17 | Deep Link Validation | `deep_links` | no URL schemes, app links or link packages |
+| 18 | Screenshot / Clipboard Protection | `screen_protection` |  |
+| 19 | Dependency Vulnerabilities (pub outdated) | `dependencies` |  |
+| 20 | Server-side Purchase / Payment Validation | `purchase_validation` | no in-app purchase or payment SDK |
+
+A finding with a `rule_id` and no `control` is linked to a control by this map (exact id, then tool prefix such as
+`osv`, then rule family such as `INJ`); see `RULE_CONTROLS` in `scripts/audit_tracker/schema.py`:
+
+| Rule | Web control | Mobile control |
+|:---|:---|:---|
+| `SEC-01` | secrets | hardcoded_secrets |
+| `SEC-06` | api_keys | hardcoded_secrets |
+| `SEC-05` | session_jwt | auth_tokens |
+| `JWT-01` | session_jwt | auth_tokens |
+| `TLS-01` | transport_tls | cert_pinning |
+| `CORS-01` | cors | app_check |
+| `DBG-01` | misconfig | release_build |
+| `COOKIE-01` | session_jwt | auth_tokens |
+| `INJ-01` | input_validation | input_webview |
+| `XSS-01` | input_validation | input_webview |
+| `CRYPTO-01` | crypto | auth_tokens |
+| `CRYPTO-02` | crypto | secure_storage |
+| `BAAS-01` | security_rules | backend_rules |
+| `MOB-01` | transport_tls | https_only |
+| `MOB-02` | misconfig | android_manifest |
+| `MOB-03` | misconfig | android_manifest |
+| `MOB-04` | storage_access | secure_storage |
+| `MOB-05` | secrets | hardcoded_secrets |
+| `MOB-06` | transport_tls | ios_ats |
+| `WEB-01` | session_jwt | secure_storage |
+| `WEB-02` | secrets | hardcoded_secrets |
+| `SSRF-01` | ssrf | app_check |
+| `GIT-01` | secrets | hardcoded_secrets |
+| `osv:…` | dependencies | dependencies |
+| `gitleaks:…` | secrets | hardcoded_secrets |
+
+`tracker_emit.py import-scan --file scan.json` adds every hit from `loophole_scanner.py --format json` as a finding
+with status `needs_review` and id `S-<fingerprint>` (a re-import updates, never duplicates), linked by this map.
+Needs-review findings do not change a control's value until the agent confirms or dismisses them.
+
+A team whose sheet uses other columns passes them at start: `start --controls controls.json`, where the file is a
+JSON list of labels (`["Security Rules", ...]`) or `[{"id": "...", "label": "..."}]` entries, in sheet order.
+
+### PDF sections
+
+The PDF follows the human report template above: title and scope line (branch, commit, mode, dates), verdict,
+summary counts, audit pipeline, controls table, findings Critical → Low (where, category, CWE, rule, evidence,
+reason, fix), downgraded or dismissed, scans run, and not covered (skipped or unfinished steps, declined gates).
+Secrets are masked again at render time. The PDF is written to `.security-skill/tracker/<id>-report.pdf` and
+downloaded from the board; it is never sent anywhere.

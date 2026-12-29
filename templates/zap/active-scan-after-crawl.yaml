@@ -1,0 +1,45 @@
+# ZAP Automation Framework plan: active scan of what the logged-in crawl recorded, run by the USER.
+# Use after scripts/zap_proxy_crawl.py has browsed the app through your running ZAP daemon.
+# Only for an app you own, on localhost or your own staging host.
+#
+# Start it inside the daemon that holds the crawl (PowerShell):
+#   $h = @{ 'X-ZAP-API-Key' = $env:ZAP_API_KEY }      # leave -Headers out if ZAP runs with api.disablekey=true
+#   Invoke-RestMethod -Headers $h "http://127.0.0.1:8080/JSON/automation/action/runPlan/?filePath=C:/zap/active-scan-after-crawl.yaml"
+#   Invoke-RestMethod -Headers $h "http://127.0.0.1:8080/JSON/automation/view/planProgress/?planId=0"
+#
+# No spider jobs here: the crawl already filled ZAP's site tree with the logged-in pages and requests,
+# and the active scan replays those requests (with their session cookie or Authorization header).
+
+env:
+  contexts:
+    - name: "my-app"
+      urls:
+        - "http://127.0.0.1:8690"            # EDIT: your app's base URL
+      includePaths:
+        - "http://127.0.0.1:8690.*"          # EDIT: add your own API host if you own it; never Google/Firebase/CDNs
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+
+jobs:
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 10
+  - type: activeScan
+    parameters:
+      context: "my-app"
+      maxScanDurationInMins: 45              # keep under your token lifetime (Firebase ID tokens: 60 min)
+      maxRuleDurationInMins: 5
+  - type: report
+    parameters:
+      template: "traditional-json"
+      reportDir: "C:/zap-reports"            # EDIT
+      reportFile: "zap-full-report"
+      reportTitle: "ZAP authenticated full scan"
+  - type: report
+    parameters:
+      template: "traditional-html"
+      reportDir: "C:/zap-reports"
+      reportFile: "zap-full-report"
+      reportTitle: "ZAP authenticated full scan"

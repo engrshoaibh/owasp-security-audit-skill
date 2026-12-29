@@ -41,7 +41,7 @@ from pathlib import Path
 from typing import Callable, Iterable
 
 SCANNER_NAME = "owasp-security-audit-skill/loophole_scanner"
-SCANNER_VERSION = "2.0.0"
+SCANNER_VERSION = "2.1.0"
 REPORT_SCHEMA_VERSION = "1.0"
 DEFAULT_BASELINE = ".security-skill-baseline.json"
 
@@ -57,7 +57,7 @@ SCAN_EXTENSIONS = {
     ".php", ".rb", ".java", ".kt", ".cs", ".go", ".rs",
     ".dart", ".swift", ".sql", ".rules", ".yaml", ".yml",
     ".json", ".toml", ".env", ".tf", ".tfvars", ".xml", ".html",
-    ".sh", ".ps1", ".ejs", ".hbs", ".j2", ".jinja",
+    ".sh", ".ps1", ".ejs", ".hbs", ".j2", ".jinja", ".plist", ".vue", ".svelte",
 }
 
 MAX_FILE_BYTES = 512 * 1024  # Skip huge/minified bundles
@@ -137,11 +137,9 @@ RULES: list[Rule] = [
         "CWE-798", ("A07:2025", "LLM02:2025"), "1.5 / 10.5.3 Secrets",
         re.compile(
             r"\b(?:sk-proj-[A-Za-z0-9_-]{20,}|sk-ant-[A-Za-z0-9_-]{20,}|sk_live_[A-Za-z0-9]{16,}|rk_live_[A-Za-z0-9]{16,}"
-            r"|ghp_[A-Za-z0-9]{30,}|gho_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[abpr]-[A-Za-z0-9-]{10,}"
-            r"|AIza[0-9A-Za-z_-]{35})"
+            r"|ghp_[A-Za-z0-9]{30,}|gho_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[abpr]-[A-Za-z0-9-]{10,})"
         ),
-        "Move API keys to server-side env / secrets manager and rotate exposed keys. (AIza Firebase client keys "
-        "are public by design but need GCP API restrictions and strict Security Rules.)",
+        "Move API keys to server-side env / secrets manager and rotate exposed keys.",
         masked=True,
     ),
     Rule(
@@ -156,6 +154,28 @@ RULES: list[Rule] = [
         ("A02:2025", "A07:2025"), "2.3 JWT / Session",
         re.compile(r"(?:JWT_SECRET|SESSION_SECRET|APP_KEY|SECRET_KEY)\s*(?:=[^#\n]*)?(?:\|\||\?\?|\bor\b)\s*['\"][^'\"]{3,}['\"]", re.IGNORECASE),
         "Fail closed on startup if the signing secret env var is unset; never fall back to a hardcoded default.",
+    ),
+    Rule(
+        "SEC-06", "Google / Firebase API key in source (usually a public client identifier)", "Low", "low",
+        "CWE-798", ("A07:2025",), "1.5 / 8.5 Secrets",
+        re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b"),
+        "Firebase web / mobile API keys are public identifiers: Informational if no Admin SDK / service-account JSON "
+        "ships with the client and Security Rules enforce access. Restrict the key (allowed APIs, app / referrer) "
+        "in the GCP console. If it is a server-only Google Cloud key (Maps server, Gemini, etc.), move it server-side "
+        "and rotate it.",
+        masked=True,
+    ),
+    Rule(
+        "SEC-08", "Azure Storage / Cosmos DB account key hardcoded in a connection string", "Critical", "high",
+        "CWE-798", ("A07:2025",), "1.5 Secrets Management",
+        # A real account key is 64 bytes: 86 base64 characters plus "==" (some JSON writers escape "+").
+        # The lookahead skips the public, documented keys of the Azurite and Cosmos DB local emulators.
+        re.compile(
+            r"\bAccountKey\s*=\s*(?!Eby8vdM02xNO|C2y6yDjf5/R)(?:[A-Za-z0-9+/]|\\u002[Bb]){86}==", re.IGNORECASE
+        ),
+        "Rotate the account key now, purge it from git history, and use Microsoft Entra ID / managed identity "
+        "(or load the connection string from Key Vault) instead of an account key.",
+        masked=True,
     ),
     # --- TLS / Auth / Config ---
     Rule(
@@ -195,8 +215,10 @@ RULES: list[Rule] = [
         ("A05:2025",), "1.2.2 / 6A.1 SQLi",
         re.compile(r"(?:\.(?:query|execute|executemany|raw|whereRaw|orderByRaw|FromSqlRaw|ExecuteSqlRaw)\s*\(\s*(?:f['\"]|`[^`]*\$\{|['\"][^'\"]*['\"]\s*(?:\+|%\s*[(\w])|['\"][^'\"]*['\"]\s*\.format\s*\()|\$queryRawUnsafe|\$executeRawUnsafe"
                    # SQL text built inline with interpolation (also catches queries split across lines)
-                   r"|\bf\"\s*(?i:SELECT|INSERT\s+INTO|UPDATE|DELETE\s+FROM)\b[^\"]*\{|\bf'\s*(?i:SELECT|INSERT\s+INTO|UPDATE|DELETE\s+FROM)\b[^']*\{|`\s*(?i:SELECT|INSERT\s+INTO|UPDATE|DELETE\s+FROM)\b[^`]*\$\{)"),
-        "Use parameterized queries / prepared statements ($1, ?, :param) or tagged-template Prisma.$queryRaw.",
+                   r"|\bf\"\s*(?i:SELECT|INSERT\s+INTO|UPDATE|DELETE\s+FROM)\b[^\"]*\{|\bf'\s*(?i:SELECT|INSERT\s+INTO|UPDATE|DELETE\s+FROM)\b[^']*\{|`\s*(?i:SELECT|INSERT\s+INTO|UPDATE|DELETE\s+FROM)\b[^`]*\$\{"
+                   # Go database/sql & pgx: fmt.Sprintf or string concat passed to Query/QueryRow/Exec (+ Context)
+                   r"|\b(?i:db|tx|conn|pool)\.(?:Query|QueryRow|Exec)(?:Context)?\s*\(\s*(?:[\w.]+(?:\(\))?\s*,\s*)?(?:fmt\.Sprintf\s*\(|(?:\"[^\"]*\"|`[^`]*`)\s*\+))"),
+        "Use parameterized queries / prepared statements ($1, ?, :param) or tagged-template Prisma.$queryRaw; if formatting a table/column name (e.g. Go fmt.Sprintf), validate it against a fixed allowlist.",
     ),
     Rule(
         "INJ-02", "OS command injection risk (shell=True / exec / system)", "High", "medium", "CWE-78",
@@ -293,6 +315,59 @@ RULES: list[Rule] = [
         "Never authorize via user-editable user_metadata; use app_metadata or server-controlled role tables.",
         extensions=(".sql",),
     ),
+    # --- Mobile (Flutter / Android / iOS, OWASP MASVS) ---
+    Rule(
+        "MOB-01", "Cleartext HTTP traffic allowed in Android config", "Medium", "high", "CWE-319",
+        ("A04:2025", "A02:2025"), "11.2.1 Network (MASVS-NETWORK-1)",
+        re.compile(r"(?:android:usesCleartextTraffic|cleartextTrafficPermitted)\s*=\s*[\"']true[\"']"),
+        "Remove usesCleartextTraffic / cleartextTrafficPermitted=\"true\"; use HTTPS everywhere and, if a dev host needs "
+        "HTTP, scope it in a debug-only network_security_config.xml.",
+        extensions=(".xml",),
+    ),
+    Rule(
+        "MOB-02", "Android app marked debuggable", "High", "high", "CWE-489",
+        ("A02:2025",), "11.4.1 Android Hardening (MASVS-RESILIENCE)",
+        re.compile(r"android:debuggable\s*=\s*[\"']true[\"']"),
+        "Remove android:debuggable from the manifest; the build system sets it for debug builds only.",
+        extensions=(".xml",),
+    ),
+    Rule(
+        "MOB-03", "Android backup enabled (app data can be extracted)", "Low", "medium", "CWE-530",
+        ("A02:2025",), "11.1.4 Backups (MASVS-STORAGE-2)",
+        re.compile(r"android:allowBackup\s*=\s*[\"']true[\"']"),
+        "Set android:allowBackup=\"false\" or add dataExtractionRules / fullBackupContent that exclude tokens, keys and databases.",
+        extensions=(".xml",),
+    ),
+    Rule(
+        "MOB-04", "Token or credential stored in SharedPreferences (plain text)", "Medium", "medium", "CWE-312",
+        ("A04:2025",), "11.1.1 Local Storage (MASVS-STORAGE-1)",
+        re.compile(r"(?i)\.set(?:String|StringList)\s*\(\s*['\"][^'\"]*(?:token|jwt|password|passwd|secret|session|api_?key|credential)"),
+        "Store tokens and credentials with flutter_secure_storage (Keychain / Keystore), not SharedPreferences.",
+        extensions=(".dart",),
+    ),
+    Rule(
+        "MOB-05", ".env file bundled into Flutter app assets", "High", "medium", "CWE-200",
+        ("A02:2025", "A04:2025"), "11.2.4 Client Secrets (MASVS-STORAGE)",
+        re.compile(r"^\s*-\s*['\"]?(?:assets/)?\.env[\w.-]*['\"]?\s*$"),
+        "Everything in assets/ ships inside the APK / IPA and is readable. Keep only public config there and move "
+        "secrets behind your backend.",
+        path_globs=("pubspec.yaml", "*/pubspec.yaml"),
+    ),
+    # --- Web client storage & public env vars ---
+    Rule(
+        "WEB-01", "Auth token or secret stored in localStorage / sessionStorage", "Medium", "medium", "CWE-922",
+        ("A07:2025", "A04:2025"), "4.5.2 Client-Side Secrets",
+        re.compile(r"(?i)(?:localStorage|sessionStorage)\.setItem\s*\(\s*['\"`][^'\"`]*(?:token|jwt|session|password|secret|api_?key)"),
+        "Any XSS can read Web Storage. Keep session tokens in HttpOnly; Secure; SameSite cookies (BFF pattern) or in memory.",
+        extensions=(".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".html", ".vue", ".svelte"),
+    ),
+    Rule(
+        "WEB-02", "Secret-looking value exposed through a public client env variable", "High", "medium", "CWE-200",
+        ("A02:2025", "A04:2025"), "4.5.1 Client-Side Secrets",
+        re.compile(r"\b(?:NEXT_PUBLIC|VITE|REACT_APP|EXPO_PUBLIC|NUXT_PUBLIC|GATSBY|PUBLIC)_[A-Z0-9_]*(?:SECRET|PRIVATE|SERVICE_ROLE|PASSWORD|ADMIN_KEY)[A-Z0-9_]*"),
+        "Variables with these prefixes are compiled into the browser bundle. Rename to a server-only variable and call "
+        "the third-party API from your backend.",
+    ),
     # --- AI / LLM / Agents ---
     Rule(
         "LLM-01", "Model loaded with trust_remote_code=True (arbitrary code from model hub)", "High", "high", "CWE-494",
@@ -328,15 +403,27 @@ RULES: list[Rule] = [
         path_globs=(".github/workflows/*", ".github/actions/*", "*action.yml", "*action.yaml"),
     ),
     Rule(
-        "K8S-01", "Kubernetes privileged container, host namespace, or hostPath mount", "High", "high", "CWE-250",
+        "K8S-01", "Kubernetes privileged container or host namespace", "High", "high", "CWE-250",
         ("A02:2025",), "12B Kubernetes Security",
-        re.compile(
-            r"(?i)^\s*(?:privileged|allowPrivilegeEscalation|hostNetwork|hostPID)\s*:\s*true\b"
-            r"|^\s*hostPath\s*:"
-        ),
-        "Set privileged/allowPrivilegeEscalation/hostNetwork/hostPID to false, drop capabilities, and avoid hostPath "
-        "(use emptyDir, PVC, or projected volumes). Enforce Pod Security Standards Restricted.",
+        re.compile(r"(?i)^\s*(?:-\s+)?(?:privileged|allowPrivilegeEscalation|hostNetwork|hostPID)\s*:\s*true\b"),
+        "Set privileged/allowPrivilegeEscalation/hostNetwork/hostPID to false, drop capabilities, and enforce Pod Security Standards Restricted.",
         extensions=(".yaml", ".yml"),
+    ),
+    Rule(
+        "K8S-02", "Kubernetes hostPath volume mount", "Medium", "medium", "CWE-250",
+        ("A02:2025",), "12B Kubernetes Security",
+        re.compile(r"^\s*(?:-\s+)?hostPath\s*:"),
+        "Avoid hostPath mounts (especially /var/run/docker.sock or /); use emptyDir, PVC, or projected volumes, or restrict readOnly and a narrow path for node logging agents.",
+        extensions=(".yaml", ".yml"),
+    ),
+    # --- Infrastructure as Code (IAC-02 is a whole-block check: see check_terraform) ---
+    Rule(
+        "IAC-01", "Terraform S3 ACL allows public access", "High", "high", "CWE-284",
+        ("A02:2025",), "12D IaC & Cloud",
+        re.compile(r"(?<![\w.-])acl\s*=\s*\"public-read(?:-write)?\""),
+        "Set the ACL to private and enable all four aws_s3_bucket_public_access_block settings; serve public files "
+        "through CloudFront with origin access control.",
+        extensions=(".tf",),
     ),
     # --- Loop & Resource Exhaustion Hazards ---
     Rule(
@@ -369,13 +456,16 @@ RULES_BY_ID: dict[str, Rule] = {r.rule_id: r for r in RULES}
 
 # Metadata for findings produced by whole-file / repo checks rather than line regexes.
 FILE_CHECK_META: dict[str, dict] = {
+    "SEC-07": {"title": "GCP service-account private key committed in file", "cwe": "CWE-798", "owasp": ["A07:2025"], "module": "1.5 Secrets Management"},
     "GIT-01": {"title": "Missing .gitignore while sensitive files are present", "cwe": "CWE-538", "owasp": ["A02:2025"], "module": "1.5.2 Secrets Management"},
     "GIT-02": {"title": "Sensitive file present but not git-ignored", "cwe": "CWE-538", "owasp": ["A02:2025"], "module": "1.5.2 Secrets Management"},
     "GIT-03": {"title": "Sensitive file is tracked in git", "cwe": "CWE-540", "owasp": ["A02:2025", "A04:2025"], "module": "1.5.2 Secrets Management"},
     "GIT-04": {"title": ".env.example exists but .gitignore does not exclude .env", "cwe": "CWE-538", "owasp": ["A02:2025"], "module": "1.5.2 Secrets Management"},
+    "MOB-06": {"title": "iOS App Transport Security disabled (NSAllowsArbitraryLoads)", "cwe": "CWE-319", "owasp": ["A04:2025", "A02:2025"], "module": "11.2.1 Network (MASVS-NETWORK-1)"},
     "GHA-01": {"title": "pull_request_target workflow checks out untrusted PR code", "cwe": "CWE-829", "owasp": ["A03:2025", "A08:2025"], "module": "12C CI/CD Security"},
     "DOCKER-01": {"title": "Container base image uses :latest or no tag", "cwe": "CWE-1357", "owasp": ["A03:2025"], "module": "12A Container Security"},
     "DOCKER-02": {"title": "Container runs as root (no non-root USER in final stage)", "cwe": "CWE-250", "owasp": ["A02:2025"], "module": "12A Container Security"},
+    "IAC-02": {"title": "Terraform security group opens SSH, RDP or a database port to the internet", "cwe": "CWE-284", "owasp": ["A02:2025"], "module": "12D IaC & Cloud"},
 }
 
 SENSITIVE_FILE_GLOBS = (
@@ -597,8 +687,56 @@ def check_workflow_file(rel: str, text: str) -> list[Finding]:
     )]
 
 
+ATS_RE = re.compile(r"<key>\s*NSAllowsArbitraryLoads(?:InWebContent|ForMedia)?\s*</key>\s*<true\s*/>")
+
+
+def check_plist(rel: str, text: str) -> list[Finding]:
+    m = ATS_RE.search(text)
+    if not m:
+        return []
+    line = text[: m.start()].count("\n") + 1
+    return [make_finding(
+        "MOB-06", "Medium", "high", rel, line, " ".join(m.group(0).split())[:140],
+        "Remove NSAllowsArbitraryLoads; serve every host over HTTPS with TLS 1.2+, and if a legacy host needs an "
+        "exception, scope it with NSExceptionDomains.",
+    )]
+
+
+GCP_ACCOUNT_TYPE_RE = re.compile(r'"type\\*"\s*:\s*\\*"service_account\\*"')
+# Header plus 40 key characters, so placeholders such as "-----BEGIN PRIVATE KEY-----\n..." do not match.
+GCP_PRIVATE_KEY_RE = re.compile(
+    r'"private_key\\*"\s*:\s*\\*"-----BEGIN (?:RSA )?PRIVATE KEY-----(?:\\+[nr]|\s)*[A-Za-z0-9+/]{40}'
+)
+
+
+def check_gcp_service_account(rel: str, text: str) -> list[Finding]:
+    """Find GCP service-account keys. Works on the whole text because the JSON-escaped key is one line of
+    about 1,700 characters, and the line rules (SEC-02 included) skip lines over 500."""
+    if not GCP_ACCOUNT_TYPE_RE.search(text):
+        return []
+    return [make_finding(
+        "SEC-07", "Critical", "high", rel, text.count("\n", 0, m.start()) + 1,
+        '"type": "service_account", "private_key": "****"',  # fixed text: never echo key material
+        "Disable and delete this key in Google Cloud IAM, purge it from git history, and use Workload Identity "
+        "Federation, an attached service account or a secrets manager instead of a key file.",
+    ) for m in GCP_PRIVATE_KEY_RE.finditer(text)]
+
+
 FROM_RE = re.compile(r"^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)(?:\s+AS\s+(\S+))?", re.IGNORECASE)
-K8S_KIND_RE = re.compile(r"(?im)^\s*kind\s*:\s*(?:Pod|Deployment|DaemonSet|StatefulSet)\b")
+K8S_KIND_RE = re.compile(
+    r"(?i)^\s*kind\s*:\s*(?:Pod|Deployment|DaemonSet|StatefulSet|Job|CronJob|ReplicaSet|ReplicationController)\b"
+)
+YAML_DOC_SEP_RE = re.compile(r"^---(?:\s*(?:#.*)?)$")
+
+
+def _k8s_doc_has_workload(lines: list[str], idx: int) -> bool:
+    start = idx - 1
+    while start > 0 and not YAML_DOC_SEP_RE.match(lines[start - 1]):
+        start -= 1
+    end = idx
+    while end < len(lines) and not YAML_DOC_SEP_RE.match(lines[end]):
+        end += 1
+    return any(K8S_KIND_RE.match(l) for l in lines[start:end])
 
 
 def check_dockerfile(rel: str, text: str) -> list[Finding]:
@@ -633,6 +771,88 @@ def check_dockerfile(rel: str, text: str) -> list[Finding]:
         "DOCKER-02", "Medium", "medium", rel, last_from + 1, lines[last_from].strip()[:140],
         "Create an unprivileged user and switch to it with USER in the final stage (distroless :nonroot images also work).",
     )]
+
+
+# SSH, RDP, then SQL Server, Oracle, MySQL, PostgreSQL, Redshift, Redis, Cassandra, Elasticsearch, Memcached, MongoDB.
+TF_SENSITIVE_PORTS = (22, 3389, 1433, 1521, 3306, 5432, 5439, 6379, 9042, 9200, 11211, 27017)
+# An unclosed string runs to the end of its line, so every alternative matches in linear time.
+TF_STRING_OR_COMMENT_RE = re.compile(
+    r'<<-?([\w-]+)\n.*?(?:^[ \t]*\1[ \t]*$|\Z)'  # heredoc first: shell in user_data often holds "/*" or quotes
+    r'|"(?:\\[^\n]|[^"\\\n])*"?|#[^\n]*|//[^\n]*|/\*.*?(?:\*/|\Z)',
+    re.DOTALL | re.MULTILINE,
+)
+TF_INGRESS_RE = re.compile(
+    r'\bingress\s*\{|\bdynamic\s+"ingress"\s*\{'
+    r'|\bresource\s+"(aws_security_group_rule|aws_vpc_security_group_ingress_rule)"\s+"[^"\n]*"\s*\{'
+)
+TF_CIDR_RE = re.compile(r"\b(?:(?:ipv6_)?cidr_blocks|cidr_ipv[46])\s*=([^\]=]*)")
+TF_ANYWHERE_RE = re.compile(r'"(?:0\.0\.0\.0/0|::/0)"')
+
+
+def _blank(text: str) -> str:
+    return re.sub(r"[^\n]", " ", text)
+
+
+def _tf_attr(body: str, name: str) -> str | None:
+    """Literal value of `name = value` in a block body, or None when it is missing or an expression."""
+    m = re.search(rf'\b{name}\s*=\s*"?(-?\w+)"?[ \t]*(?=[\n}}]|\Z)', body)
+    return m.group(1).lower() if m else None
+
+
+def _tf_open_ports(body: str) -> str:
+    """Describe which sensitive ports an ingress block covers, or '' for none / not decidable."""
+    protocol = _tf_attr(body, "(?:ip_)?protocol")
+    if protocol in ("-1", "all"):
+        return "all ports"
+    if protocol in ("icmp", "icmpv6", "1", "58"):
+        return ""  # from_port / to_port hold the ICMP type and code
+    try:
+        low, high = int(_tf_attr(body, "from_port") or ""), int(_tf_attr(body, "to_port") or "")
+    except ValueError:
+        return ""
+    ports = [str(p) for p in TF_SENSITIVE_PORTS if low <= p <= high]
+    return f"port {', '.join(ports)}" if ports else ""
+
+
+def check_terraform(rel: str, text: str) -> list[Finding]:
+    """Ingress rules open to the internet on a sensitive port. The port and the CIDR are separate attributes
+    in any order, so this reads whole blocks instead of lines."""
+    # Same-length copies keep offsets valid: `code` has no comments or heredocs, `braces` has no strings either.
+    code = TF_STRING_OR_COMMENT_RE.sub(lambda m: m.group(0) if m.group(0)[0] == '"' else _blank(m.group(0)), text)
+    braces = TF_STRING_OR_COMMENT_RE.sub(lambda m: _blank(m.group(0)), text)
+    closing: dict[int, int] = {}
+    stack: list[int] = []
+    for m in re.finditer(r"[{}]", braces):
+        if m.group(0) == "{":
+            stack.append(m.start())
+        elif stack:
+            closing[stack.pop()] = m.start()
+
+    findings: list[Finding] = []
+    block_end = line_pos = 0
+    line = 1
+    for block in TF_INGRESS_RE.finditer(code):
+        start = block.end()
+        if block.start() < block_end or start - 1 not in closing:
+            continue  # nested in a block already read, or never closed
+        block_end = closing[start - 1]
+        body = code[start:block_end]
+        if block.group(1) == "aws_security_group_rule" and _tf_attr(body, "type") != "ingress":
+            continue
+        cidr = next((c for c in TF_CIDR_RE.finditer(body) if TF_ANYWHERE_RE.search(c.group(1))), None)
+        ports = _tf_open_ports(body) if cidr else ""
+        if not cidr or not ports:
+            continue
+        anywhere = TF_ANYWHERE_RE.search(cidr.group(1)).group(0)
+        cidr_pos = start + cidr.start()
+        line += text.count("\n", line_pos, cidr_pos)
+        line_pos = cidr_pos
+        findings.append(make_finding(
+            "IAC-02", "High", "high", rel, line, f"ingress from {anywhere} on {ports}",
+            "Limit the source to known CIDRs or a security group; reach SSH / RDP through a VPN, bastion or SSM "
+            "Session Manager, and keep databases in private subnets.",
+        ))
+    return findings
 
 
 def post_adjust(rule: Rule, line: str, severity: str, confidence: str) -> tuple[str, str] | None:
@@ -706,10 +926,18 @@ def scan_repo(root: Path, only_files: set[str] | None = None,
 
         if is_dockerfile(path.name):
             findings.extend(check_dockerfile(rel, text))
+        if ext == ".plist":
+            findings.extend(check_plist(rel, text))
         if rel.startswith(".github/workflows/") and ext in (".yml", ".yaml"):
             findings.extend(check_workflow_file(rel, text))
 
         lines = text.splitlines()
+        for finding in check_gcp_service_account(rel, text):
+            if is_suppressed(lines, finding.line, finding.rule_id):
+                suppressed += 1
+            else:
+                findings.append(finding)
+
         for idx, line in enumerate(lines, start=1):
             if len(line) > 500:
                 continue
@@ -724,8 +952,8 @@ def scan_repo(root: Path, only_files: set[str] | None = None,
                 match = rule.pattern.search(line)
                 if not match:
                     continue
-                if rule.rule_id == "K8S-01":
-                    if rel.startswith(".github/") or not K8S_KIND_RE.search(text):
+                if rule.rule_id.startswith("K8S-"):
+                    if rel.startswith(".github/") or not _k8s_doc_has_workload(lines, idx):
                         continue
                 if rule.rule_id == "LOOP-02":
                     window = "\n".join(lines[max(0, idx - 1): min(len(lines), idx + 10)])
@@ -756,6 +984,13 @@ def scan_repo(root: Path, only_files: set[str] | None = None,
                     snippet = redact_text(snippet)
                 snippet = snippet[:140]
                 findings.append(make_finding(rule.rule_id, adjusted[0], adjusted[1], rel, idx, snippet, rule.remediation))
+
+        if ext == ".tf":
+            for finding in check_terraform(rel, text):
+                if is_suppressed(lines, finding.line, finding.rule_id):
+                    suppressed += 1
+                else:
+                    findings.append(finding)
 
     findings.sort(key=lambda f: (SEVERITY_RANK.get(f.severity, 9), f.file, f.line))
     return findings, suppressed

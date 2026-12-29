@@ -1,0 +1,47 @@
+name: Rule request
+description: Ask for a new scanner rule or checklist check
+title: "Rule request: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        New scanner rules need a CWE, an OWASP mapping, and one snippet the rule must flag plus one look-alike it must not flag.
+        See [CONTRIBUTING.md](https://github.com/engrshoaibh/owasp-security-audit-skill/blob/main/CONTRIBUTING.md#adding-a-scanner-rule).
+  - type: textarea
+    id: detect
+    attributes:
+      label: What to detect
+      description: The unsafe pattern, config, or API call.
+    validations:
+      required: true
+  - type: input
+    id: mapping
+    attributes:
+      label: CWE / OWASP mapping
+      placeholder: CWE-89, A05:2025
+    validations:
+      required: true
+  - type: textarea
+    id: vulnerable
+    attributes:
+      label: Vulnerable example
+      description: A short snippet the new rule should flag. No real secrets.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: safe
+    attributes:
+      label: Safe example
+      description: A look-alike snippet the rule must not flag.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: Language / files
+      placeholder: .go files, settings*.py, Kubernetes YAML, ...
+    validations:
+      required: false

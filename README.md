@@ -145,6 +145,50 @@ For security setup or audits, read and follow .agents/skills/owasp-security-audi
 </details>
 
 <details>
+<summary><b>GitHub Copilot (agent mode / coding agent)</b></summary>
+
+```bash
+git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git .agents/skills/owasp-security-audit
+```
+Then create `.github/copilot-instructions.md` (or `.github/instructions/security.instructions.md`):
+```markdown
+For security setup or audits, read and follow .agents/skills/owasp-security-audit/SKILL.md
+(SKILL_DIR = .agents/skills/owasp-security-audit).
+```
+Copilot also reads `AGENTS.md`; if that file already points at the skill, you do not need a second copy.
+</details>
+
+<details>
+<summary><b>Cline</b></summary>
+
+```bash
+git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git .agents/skills/owasp-security-audit
+```
+Then create `.clinerules`:
+```markdown
+For security setup or audits, read and follow .agents/skills/owasp-security-audit/SKILL.md
+(SKILL_DIR = .agents/skills/owasp-security-audit).
+```
+</details>
+
+<details>
+<summary><b>Aider</b></summary>
+
+```bash
+git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git .agents/skills/owasp-security-audit
+```
+Then either start Aider with:
+```bash
+aider --read .agents/skills/owasp-security-audit/SKILL.md
+```
+or add this to `.aider.conf.yml`:
+```yaml
+read:
+  - .agents/skills/owasp-security-audit/SKILL.md
+```
+</details>
+
+<details>
 <summary><b>OpenAI Codex, GitHub Copilot and other <code>AGENTS.md</code> agents</b></summary>
 
 ```bash

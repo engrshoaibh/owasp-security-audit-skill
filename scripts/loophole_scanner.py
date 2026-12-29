@@ -165,6 +165,18 @@ RULES: list[Rule] = [
         "and rotate it.",
         masked=True,
     ),
+    Rule(
+        "SEC-08", "Azure Storage / Cosmos DB account key hardcoded in a connection string", "Critical", "high",
+        "CWE-798", ("A07:2025",), "1.5 Secrets Management",
+        # A real account key is 64 bytes: 86 base64 characters plus "==" (some JSON writers escape "+").
+        # The lookahead skips the public, documented keys of the Azurite and Cosmos DB local emulators.
+        re.compile(
+            r"\bAccountKey\s*=\s*(?!Eby8vdM02xNO|C2y6yDjf5/R)(?:[A-Za-z0-9+/]|\\u002[Bb]){86}==", re.IGNORECASE
+        ),
+        "Rotate the account key now, purge it from git history, and use Microsoft Entra ID / managed identity "
+        "(or load the connection string from Key Vault) instead of an account key.",
+        masked=True,
+    ),
     # --- TLS / Auth / Config ---
     Rule(
         "TLS-01", "TLS certificate verification disabled", "High", "high", "CWE-295",
@@ -428,6 +440,7 @@ RULES_BY_ID: dict[str, Rule] = {r.rule_id: r for r in RULES}
 
 # Metadata for findings produced by whole-file / repo checks rather than line regexes.
 FILE_CHECK_META: dict[str, dict] = {
+    "SEC-07": {"title": "GCP service-account private key committed in file", "cwe": "CWE-798", "owasp": ["A07:2025"], "module": "1.5 Secrets Management"},
     "GIT-01": {"title": "Missing .gitignore while sensitive files are present", "cwe": "CWE-538", "owasp": ["A02:2025"], "module": "1.5.2 Secrets Management"},
     "GIT-02": {"title": "Sensitive file present but not git-ignored", "cwe": "CWE-538", "owasp": ["A02:2025"], "module": "1.5.2 Secrets Management"},
     "GIT-03": {"title": "Sensitive file is tracked in git", "cwe": "CWE-540", "owasp": ["A02:2025", "A04:2025"], "module": "1.5.2 Secrets Management"},
@@ -673,6 +686,26 @@ def check_plist(rel: str, text: str) -> list[Finding]:
     )]
 
 
+GCP_ACCOUNT_TYPE_RE = re.compile(r'"type\\*"\s*:\s*\\*"service_account\\*"')
+# Header plus 40 key characters, so placeholders such as "-----BEGIN PRIVATE KEY-----\n..." do not match.
+GCP_PRIVATE_KEY_RE = re.compile(
+    r'"private_key\\*"\s*:\s*\\*"-----BEGIN (?:RSA )?PRIVATE KEY-----(?:\\+[nr]|\s)*[A-Za-z0-9+/]{40}'
+)
+
+
+def check_gcp_service_account(rel: str, text: str) -> list[Finding]:
+    """Find GCP service-account keys. Works on the whole text because the JSON-escaped key is one line of
+    about 1,700 characters, and the line rules (SEC-02 included) skip lines over 500."""
+    if not GCP_ACCOUNT_TYPE_RE.search(text):
+        return []
+    return [make_finding(
+        "SEC-07", "Critical", "high", rel, text.count("\n", 0, m.start()) + 1,
+        '"type": "service_account", "private_key": "****"',  # fixed text: never echo key material
+        "Disable and delete this key in Google Cloud IAM, purge it from git history, and use Workload Identity "
+        "Federation, an attached service account or a secrets manager instead of a key file.",
+    ) for m in GCP_PRIVATE_KEY_RE.finditer(text)]
+
+
 FROM_RE = re.compile(r"^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)(?:\s+AS\s+(\S+))?", re.IGNORECASE)
 
 
@@ -869,6 +902,12 @@ def scan_repo(root: Path, only_files: set[str] | None = None,
             findings.extend(check_workflow_file(rel, text))
 
         lines = text.splitlines()
+        for finding in check_gcp_service_account(rel, text):
+            if is_suppressed(lines, finding.line, finding.rule_id):
+                suppressed += 1
+            else:
+                findings.append(finding)
+
         for idx, line in enumerate(lines, start=1):
             if len(line) > 500:
                 continue

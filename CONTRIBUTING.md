@@ -17,6 +17,8 @@ Comment on one before you start so two people do not work on the same thing.
 | `scripts/loophole_scanner.py` | Standard-library static scanner. Rules are the `RULES` list near the top. |
 | `scripts/setup_tools.py` | Preflight check and installer for optional scanners (gitleaks, semgrep, trivy, ...). |
 | `scripts/zap_web_scan.py` | Auto-managed OWASP ZAP daemon for DAST. |
+| `scripts/backend_lab.py` | Resumable local Firebase / Supabase backend lab (emulators, rules and RLS tests, ZAP plans). Templates in `templates/backend-tests/`. |
+| `scripts/zap_proxy_crawl.py` | Playwright crawl through a user-started ZAP proxy (optional `requirements-crawl.txt`). Never starts an active scan. |
 | `tests/` | `unittest` tests. No third-party test dependencies. |
 | `examples/` | Prompts, a sample report and an intentionally vulnerable demo app. |
 
@@ -30,6 +32,19 @@ cd owasp-security-audit-skill
 python -m unittest discover -s tests -v
 python scripts/loophole_scanner.py --target . --fail-on high   # the self-scan CI runs
 ```
+
+### Optional: fuzz the scanner
+
+Atheris is **not** part of the normal test install. It lives in `requirements-fuzz.txt` and runs in the separate
+`Fuzz scanner` workflow for about 60 seconds. Locally:
+
+```bash
+pip install -r requirements-fuzz.txt
+python tests/fuzz_loophole_scanner.py -max_total_time=60
+```
+
+The target writes each input to a temp file with a random scanned extension and asserts `scan_repo` returns without
+raising. Inputs that take longer than one second fail (possible ReDoS in a rule pattern).
 
 ## Adding a scanner rule
 
@@ -96,7 +111,7 @@ Add Terraform rule for public S3 ACLs and open security groups      <- subject
 
 Flags aws_s3_bucket_acl with public-read/public-read-write and        <- body: what and why
 security group ingress from 0.0.0.0/0 on ports other than 80/443.
-Maps to CWE-284, A01:2025.
+Maps to CWE-284, A02:2025.
 
 Fixes #10                                                            <- links and closes the issue
 ```

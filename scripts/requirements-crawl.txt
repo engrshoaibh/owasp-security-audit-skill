@@ -1,0 +1,4 @@
+# Optional: browser driver for scripts/zap_proxy_crawl.py (authenticated crawl through a ZAP proxy).
+# After installing, download a browser once:  python -m playwright install chromium
+# (or skip that and pass --browser-path to an installed Chrome or Edge).
+playwright

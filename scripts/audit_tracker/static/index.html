@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Security audit tracker</title>
+<link rel="stylesheet" href="/static/styles.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header class="strip">
+  <div class="ident">
+    <div class="eyebrow">OWASP security audit · live</div>
+    <h1 id="project">Loading…</h1>
+    <div class="meta" id="meta"></div>
+  </div>
+  <div class="verdict" id="verdict-box">
+    <div class="eyebrow">Verdict</div>
+    <div id="verdict" class="verdict-value pending">In progress</div>
+  </div>
+  <div class="counts" id="counts" aria-label="Open findings by severity"></div>
+  <div class="conn" id="conn" title="Live connection"><span class="dot"></span><span id="conn-text">Connecting</span></div>
+</header>
+
+<main class="board">
+  <section class="panel pipeline" aria-labelledby="pipe-h">
+    <div class="panel-head"><h2 id="pipe-h">Audit pipeline</h2><span class="sub" id="pipe-sum"></span></div>
+    <div class="progress"><div class="progress-bar" id="progress-bar"></div></div>
+    <ol id="steps" class="steps"></ol>
+  </section>
+
+  <section class="panel controls" aria-labelledby="ctl-h">
+    <div class="panel-head">
+      <div><h2 id="ctl-h">Controls</h2><div class="set" id="ctl-set"></div></div>
+      <span class="sub" id="ctl-sum"></span>
+    </div>
+    <div id="controls" class="control-grid"></div>
+    <div class="legend"><span id="legend"></span>
+      <button type="button" id="toggle-na" class="text-btn" hidden></button></div>
+  </section>
+
+  <section class="panel findings" aria-labelledby="find-h">
+    <div class="panel-head"><h2 id="find-h">Findings</h2><span class="sub" id="find-sum"></span></div>
+    <ul id="findings" class="feed"></ul>
+    <div id="scans-wrap" class="scans" hidden>
+      <h3>Scans run</h3>
+      <ul id="scans"></ul>
+    </div>
+  </section>
+</main>
+
+<footer class="actions">
+  <button type="button" id="copy-row">Copy sheet row</button>
+  <button type="button" id="pdf" class="primary">Generate PDF</button>
+  <a id="html-report" class="link" target="_blank" rel="noopener noreferrer">Print view</a>
+  <span id="report-path" class="report-path"></span>
+  <span id="toast" class="toast" role="status" aria-live="polite"></span>
+</footer>
+</body>
+</html>

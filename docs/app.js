@@ -600,4 +600,48 @@
       });
     });
   }
+
+  // Live GitHub Star Count in Navbar (cached per session, graceful fallback)
+  var starCountEl = document.getElementById("nav-star-count");
+  if (starCountEl) {
+    function formatStars(count) {
+      if (count >= 1000) {
+        return (count / 1000).toFixed(1).replace(/\.0$/, "") + "k";
+      }
+      return String(count);
+    }
+
+    var cachedStars = null;
+    try {
+      cachedStars = window.sessionStorage ? window.sessionStorage.getItem("owasp_gh_stars") : null;
+    } catch (e) {
+      cachedStars = null;
+    }
+
+    if (cachedStars !== null && /^\d+$/.test(cachedStars)) {
+      starCountEl.textContent = formatStars(parseInt(cachedStars, 10));
+    } else if (typeof window.fetch === "function") {
+      window.fetch("https://api.github.com/repos/engrshoaibh/owasp-security-audit-skill", {
+        headers: { "Accept": "application/vnd.github+json" }
+      })
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .then(function (data) {
+          if (data && typeof data.stargazerCount === "number") {
+            starCountEl.textContent = formatStars(data.stargazerCount);
+          } else if (data && typeof data.stargazers_count === "number") {
+            starCountEl.textContent = formatStars(data.stargazers_count);
+            try {
+              if (window.sessionStorage) {
+                window.sessionStorage.setItem("owasp_gh_stars", String(data.stargazers_count));
+              }
+            } catch (e) {
+              // Ignore storage quota errors
+            }
+          }
+        })
+        .catch(function () {
+          // Keep static fallback count
+        });
+    }
+  }
 })();

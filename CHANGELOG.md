@@ -7,6 +7,8 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 ### Added
 - Scanner rules `SEC-07` (GCP service-account private keys, including minified or embedded JSON) and `SEC-08`
   (Azure Storage / Cosmos DB account keys in connection strings). Key material is never printed. (#13)
+- Scanner rules for Terraform: `IAC-01` (S3 ACL `public-read` / `public-read-write`) and `IAC-02` (security group
+  ingress from `0.0.0.0/0` or `::/0` on SSH, RDP or a database port). (#10)
 
 ## [0.5.0] - 2026-12-17
 

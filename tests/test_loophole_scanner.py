@@ -133,7 +133,9 @@ class RuleCases(unittest.TestCase):
         flagged = [
             ("settings.py", 'ALLOWED_HOSTS = ["*"]'),
             ("settings.py", "ALLOWED_HOSTS = ('*', 'example.com')"),
+            ("settings.py", "ALLOWED_HOSTS = ['example.com', '*']"),
             ("settings_prod.py", "SECURE_SSL_REDIRECT = False"),
+            ("settings/production.py", "ALLOWED_HOSTS = ['*']"),
             ("mysite/settings/production.py", "ALLOWED_HOSTS = ['*']"),
         ]
         for fname, line in flagged:
@@ -157,6 +159,7 @@ class RuleCases(unittest.TestCase):
 
     def test_csrf_exempt_rule(self):
         self.assertIn("DJANGO-02", rule_ids({"api/views.py": "@csrf.csrf_exempt\ndef hook(request): ...\n"}))
+        self.assertIn("DJANGO-02", rule_ids({"api/views.py": "@method_decorator(csrf_exempt, name='dispatch')\nclass Hook(View): ...\n"}))
         self.assertNotIn("DJANGO-02", rule_ids({"views.py": "from django.views.decorators.csrf import csrf_exempt\n"}))
         finding = next(f for f in scan({"views.py": "@csrf_exempt\n"}) if f.rule_id == "DJANGO-02")
         self.assertEqual(finding.confidence, "low")

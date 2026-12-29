@@ -90,7 +90,7 @@ RULE_CONTROLS: dict[str, dict[str, str]] = {
         "SEC": "secrets", "SEC-06": "api_keys", "SEC-05": "session_jwt", "JWT": "session_jwt",
         "COOKIE": "session_jwt", "WEB-01": "session_jwt", "WEB-02": "secrets", "MOB-05": "secrets", "GIT": "secrets",
         "TLS": "transport_tls", "MOB-01": "transport_tls", "MOB-06": "transport_tls", "CORS": "cors",
-        "DBG": "misconfig", "MOB-02": "misconfig", "MOB-03": "misconfig", "DOCKER": "misconfig", "IAC": "misconfig", "K8S": "misconfig", "GHA-01": "misconfig",
+        "DBG": "misconfig", "MOB-02": "misconfig", "MOB-03": "misconfig", "DOCKER": "misconfig", "IAC": "misconfig", "K8S": "misconfig", "DJANGO-01": "misconfig", "DJANGO-02": "csrf", "GHA-01": "misconfig",
         "GHA-02": "misconfig", "INJ": "input_validation", "XSS": "input_validation", "NOSQL": "input_validation",
         "SSTI": "input_validation", "XXE": "input_validation", "DESER": "input_validation",
         "PATH": "input_validation", "REDIR": "input_validation", "MASS": "access_control", "CRYPTO": "crypto",

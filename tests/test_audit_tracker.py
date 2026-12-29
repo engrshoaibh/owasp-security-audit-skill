@@ -357,6 +357,8 @@ class StackTests(unittest.TestCase):
         self.assertEqual(schema.rule_control("web", "INJ-02"), "input_validation")
         self.assertEqual(schema.rule_control("web", "K8S-01"), "misconfig")
         self.assertEqual(schema.rule_control("web", "K8S-02"), "misconfig")
+        self.assertEqual(schema.rule_control("web", "DJANGO-01"), "misconfig")
+        self.assertEqual(schema.rule_control("web", "DJANGO-02"), "csrf")
         self.assertEqual(schema.rule_control("mobile", "LOOP-01"), "")
 
 

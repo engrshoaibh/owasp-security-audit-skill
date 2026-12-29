@@ -213,15 +213,15 @@ RULES: list[Rule] = [
     Rule(
         "DJANGO-01", "Django production setting disables a host or HTTPS protection", "Medium", "medium", "CWE-16",
         ("A02:2025",), "5B Django",
-        re.compile(r"^\s*(?:ALLOWED_HOSTS\s*=\s*[\[(]\s*['\"]\*['\"]|SECURE_SSL_REDIRECT\s*=\s*False\b)"),
+        re.compile(r"^\s*(?:ALLOWED_HOSTS\s*=\s*[\[(][^\])\n]*['\"]\*['\"]|SECURE_SSL_REDIRECT\s*=\s*False\b)"),
         "List the real host names in ALLOWED_HOSTS (load them from the environment) instead of '*', and set "
         "SECURE_SSL_REDIRECT = True in production settings.",
-        path_globs=("settings*.py", "*/settings/*.py"),
+        path_globs=("settings*.py", "settings/*.py", "*/settings/*.py"),
     ),
     Rule(
         "DJANGO-02", "Django view exempted from CSRF protection", "Medium", "low", "CWE-352",
         ("A01:2025",), "5B Django",
-        re.compile(r"^\s*@(?:[\w.]+\.)?csrf_exempt\b"),
+        re.compile(r"^\s*@(?:(?:[\w.]+\.)?csrf_exempt\b|method_decorator\s*\(\s*(?:[\w.]+\.)?csrf_exempt\b)"),
         "Remove @csrf_exempt from views that use cookie or session auth; keep it only for endpoints authenticated "
         "another way (signed webhooks, token auth) and say so in a comment.",
         extensions=(".py",),

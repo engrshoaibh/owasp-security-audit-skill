@@ -343,6 +343,19 @@ Only for apps you own, running locally or on a staging server. Never production.
 2. **Push.** Every pull request now runs a secret scan, the OWASP code scan and a dependency scan.
 3. **Make it required:** GitHub repo **Settings → Branches → Branch protection** → require the *Security* checks.
 
+To run the same scanner on staged files with [pre-commit](https://pre-commit.com/):
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/engrshoaibh/owasp-security-audit-skill
+    rev: v0.5.0
+    hooks:
+      - id: owasp-loophole-scan
+```
+
+Then `pre-commit install`. The hook uses `--quick --fail-on high` and needs only Python 3.10+.
+
 ---
 
 ## Try it in 60 seconds

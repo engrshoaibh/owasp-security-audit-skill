@@ -1,0 +1,17 @@
+# Hooks other repos can enable with:
+#   - repo: https://github.com/engrshoaibh/owasp-security-audit-skill
+#     rev: v0.5.0
+#     hooks:
+#       - id: owasp-loophole-scan
+#
+# This is the published hook definition. It is separate from
+# templates/pre-commit-config.yaml, which is the gitleaks template for audited projects.
+
+- id: owasp-loophole-scan
+  name: OWASP loophole scanner
+  description: Run the stdlib loophole scanner on staged files and fail on High or Critical findings.
+  entry: scripts/precommit_loophole_scan.py
+  language: python
+  types: [text]
+  pass_filenames: true
+  require_serial: true

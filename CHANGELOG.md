@@ -10,6 +10,9 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - Scanner rules for Terraform: `IAC-01` (S3 ACL `public-read` / `public-read-write`) and `IAC-02` (security group
   ingress from `0.0.0.0/0` or `::/0` on SSH, RDP or a database port). (#10)
 
+### Changed
+- Extended `INJ-01` to detect Go `database/sql` and `pgx` queries built with `fmt.Sprintf` or string concatenation, including `*Context` variants. (#18)
+
 ### Documentation
 - CONTRIBUTING: step-by-step workflow from claiming an issue to a merged pull request, commit message format and a pre-push checklist.
 

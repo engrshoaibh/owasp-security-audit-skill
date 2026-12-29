@@ -25,10 +25,10 @@
   <meta name="twitter:description" content="59 built-in security checks, untrusted repo malware detection, day-one secure setup, and a live local dashboard. Zero Python dependencies.">
   <meta name="twitter:image" content="https://engrshoaibh.github.io/owasp-security-audit-skill/tracker-dashboard.png">
 
-  <!-- Typography: Space Grotesk (display) + Plus Jakarta Sans (body) + JetBrains Mono (code) -->
+  <!-- Typography: Poppins (hero display) + Space Grotesk (headings) + Plus Jakarta Sans (body) + JetBrains Mono (code) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:wght@700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="styles.css">
 
@@ -142,34 +142,49 @@
         <a href="#dashboard">Dashboard</a>
         <a href="#coverage">Coverage</a>
         <a href="#faq">FAQ</a>
-        <a class="nav-cta" href="https://github.com/engrshoaibh/owasp-security-audit-skill" target="_blank" rel="noopener noreferrer" id="header-github-link">GitHub</a>
+        <a class="nav-cta" href="https://github.com/engrshoaibh/owasp-security-audit-skill" target="_blank" rel="noopener noreferrer" id="header-github-link">
+          <span class="btn-label" data-text="GitHub"><span>GitHub</span></span>
+        </a>
       </nav>
     </div>
   </header>
 
   <main id="main">
-    <!-- Minimal Scroll Hero Canvas -->
+    <!-- Centered Transparent Shield Hero with Left/Right Emerging Typography -->
     <section class="hero" id="top">
-      <div class="container hero-grid">
-        <div class="hero-copy">
-          <h1 class="hero-title" id="hero-title">
-            <span class="hero-title-line">Make the</span>
-            <span class="hero-title-line">security audit</span>
-            <span class="hero-title-line">easier</span>
-          </h1>
+      <div class="hero-stage">
+        <h1 class="hero-headline" id="hero-title" aria-label="Make the security audit easier">
+          <span class="hero-text-side hero-text-left" id="hero-text-left">
+            <span class="hero-word">Make the</span>
+            <span class="hero-word">security</span>
+          </span>
+
+          <span class="hero-visual" id="hero-visual" aria-hidden="true">
+            <span class="hero-floor-shadow"></span>
+            <img class="hero-shield" id="hero-shield" src="hero-security.webp" alt="" width="627" height="758" fetchpriority="high" decoding="async">
+          </span>
+
+          <span class="hero-text-side hero-text-right" id="hero-text-right">
+            <span class="hero-word">audit</span>
+            <span class="hero-word">easier</span>
+          </span>
+        </h1>
+
+        <div class="hero-bottom">
           <p class="hero-skill-name" id="hero-skill-name">
             <span>OWASP</span>
             <span class="hero-skill-dot" aria-hidden="true"></span>
             <span>Security Skill</span>
           </p>
-          <div class="hero-actions" id="hero-actions">
-            <a class="btn btn-primary" href="#setup" id="hero-setup-cta">Start 3-Minute Setup</a>
-            <a class="text-link" href="https://github.com/engrshoaibh/owasp-security-audit-skill/blob/main/docs/TECHNICAL.md" target="_blank" rel="noopener noreferrer" id="hero-tech-cta">Explore CLI Guide →</a>
-          </div>
-        </div>
 
-        <div class="hero-visual" id="hero-visual" aria-hidden="true">
-          <img class="hero-shield" id="hero-shield" src="hero-shield.jpg" alt="" width="1024" height="1024" fetchpriority="high">
+          <div class="hero-actions" id="hero-actions">
+            <a class="btn btn-primary" href="#setup" id="hero-setup-cta">
+              <span class="btn-label" data-text="Start 3-Minute Setup"><span>Start 3-Minute Setup</span></span>
+            </a>
+            <a class="btn btn-secondary" href="https://github.com/engrshoaibh/owasp-security-audit-skill/blob/main/docs/TECHNICAL.md" target="_blank" rel="noopener noreferrer" id="hero-tech-cta">
+              <span class="btn-label" data-text="Explore CLI Guide →"><span>Explore CLI Guide →</span></span>
+            </a>
+          </div>
         </div>
       </div>
 
@@ -637,13 +652,12 @@ Reply with a number, or just describe what you need.</pre>
 
       <div class="footer-note">
         <span>Maintained by <a href="https://github.com/engrshoaibh" target="_blank" rel="noopener noreferrer">Shoaib Hassan</a> and contributors.</span>
-        <span>Built with vanilla HTML, CSS, GSAP, Lenis, and zero tracking cookies.</span>
+        <span>Built with vanilla HTML, CSS, GSAP, and zero tracking cookies.</span>
       </div>
     </div>
   </footer>
 
-  <!-- Modern scroll animation libraries (progressive enhancement — site works fully even without them) -->
-  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js" defer></script>
+  <!-- Motion library (progressive enhancement — site works fully even without it) -->
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" defer></script>
   <script src="app.js" defer></script>

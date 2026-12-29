@@ -300,109 +300,118 @@
     });
   });
 
-  // Scroll progress hairline (lightweight native fallback)
+  // Scroll progress hairline (rAF-throttled, transform-only)
   var progressEl = document.getElementById("scroll-progress");
+  var progressTicking = false;
   function updateProgress() {
+    progressTicking = false;
     if (!progressEl) return;
     var doc = document.documentElement;
     var max = doc.scrollHeight - doc.clientHeight;
     var pct = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
     progressEl.style.transform = "scaleX(" + pct.toFixed(4) + ")";
   }
-  window.addEventListener("scroll", updateProgress, { passive: true });
+  window.addEventListener("scroll", function () {
+    if (!progressTicking) {
+      progressTicking = true;
+      window.requestAnimationFrame(updateProgress);
+    }
+  }, { passive: true });
   updateProgress();
 
-  // Award-winning scroll choreography (Lenis + GSAP ScrollTrigger) with reduced-motion guard
+  // Native smooth motion & hero left/right emerge animation (no Lenis, zero scroll-hijack)
   var prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!prefersReduced) {
-    if (typeof window.Lenis === "function") {
-      try {
-        var lenis = new window.Lenis({
-          duration: 1.05,
-          easing: function (t) { return Math.min(1, 1.001 - Math.pow(2, -10 * t)); },
-          smoothWheel: true
-        });
-        function raf(time) {
-          lenis.raf(time);
-          window.requestAnimationFrame(raf);
-        }
-        window.requestAnimationFrame(raf);
-        if (window.gsap && window.ScrollTrigger) {
-          lenis.on("scroll", window.ScrollTrigger.update);
-        }
-      } catch (e) {
-        // Native scrolling remains active
-      }
-    }
-
-    if (window.gsap && window.ScrollTrigger) {
-      var gsap = window.gsap;
-      gsap.registerPlugin(window.ScrollTrigger);
-
-      // Hero entrance timeline
-      var heroTl = gsap.timeline({ defaults: { ease: "power3.out" } });
-      heroTl
-        .from(".hero-title-line", { y: 42, opacity: 0, duration: 0.9, stagger: 0.09 })
-        .from("#hero-skill-name", { y: 18, opacity: 0, duration: 0.6 }, "-=0.45")
-        .from("#hero-actions", { y: 16, opacity: 0, duration: 0.55 }, "-=0.4")
-        .from("#hero-visual", { scale: 0.92, opacity: 0, duration: 1.05 }, "-=0.9");
-
-      // Hero scroll-scrubbed parallax & depth
-      gsap.to("#hero-visual", {
-        y: 80,
-        scale: 1.07,
-        rotation: 2.5,
-        ease: "none",
-        scrollTrigger: {
-          trigger: "#top",
-          start: "top top",
-          end: "bottom top",
-          scrub: true
-        }
-      });
-
-      gsap.to("#scroll-cue", {
-        opacity: 0,
-        y: 12,
-        ease: "none",
-        scrollTrigger: {
-          trigger: "#top",
-          start: "top top",
-          end: "22% top",
-          scrub: true
-        }
-      });
-
-      // Scroll-revealed sections & editorial rows
-      gsap.utils.toArray("[data-reveal]").forEach(function (el) {
-        gsap.from(el, {
-          y: 28,
-          opacity: 0,
-          duration: 0.75,
-          ease: "power2.out",
-          clearProps: "transform,opacity",
-          scrollTrigger: {
-            trigger: el,
-            start: "top 86%",
-            once: true
+    // Lightweight IntersectionObserver for section & story reveals
+    var revealEls = document.querySelectorAll("[data-reveal]");
+    if ("IntersectionObserver" in window && revealEls.length) {
+      document.documentElement.classList.add("reveal-ready");
+      var io = new IntersectionObserver(function (entries, observer) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-revealed");
+            observer.unobserve(entry.target);
           }
         });
+      }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+      revealEls.forEach(function (el) {
+        io.observe(el);
       });
+    }
 
-      // Subtle dashboard frame settle on scroll
-      gsap.from("#dashboard-frame", {
-        y: 40,
-        scale: 0.97,
-        opacity: 0.85,
-        duration: 0.9,
-        ease: "power2.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: "#dashboard-frame",
-          start: "top 88%",
-          once: true
+    if (window.gsap) {
+      var gsap = window.gsap;
+      var isDesktopHero = window.innerWidth > 960;
+
+      // Hero entrance: shield settles in center, headline emerges left & right from behind it
+      var heroTl = gsap.timeline({ defaults: { ease: "power3.out" } });
+      heroTl.from("#hero-visual", { scale: 0.86, opacity: 0, duration: 0.75 });
+
+      if (isDesktopHero) {
+        heroTl
+          .from("#hero-text-left", { x: 96, opacity: 0, duration: 0.85, clearProps: "transform,opacity" }, "-=0.45")
+          .from("#hero-text-right", { x: -96, opacity: 0, duration: 0.85, clearProps: "transform,opacity" }, "<");
+      } else {
+        heroTl
+          .from("#hero-text-left, #hero-text-right", { y: 24, opacity: 0, duration: 0.7, stagger: 0.08, clearProps: "transform,opacity" }, "-=0.4");
+      }
+
+      heroTl.from("#hero-skill-name, #hero-actions", { y: 18, opacity: 0, duration: 0.55, stagger: 0.08, clearProps: "transform,opacity" }, "-=0.45");
+
+      // Lightweight GPU-only scroll motion on the hero
+      if (window.ScrollTrigger) {
+        gsap.registerPlugin(window.ScrollTrigger);
+
+        if (isDesktopHero) {
+          gsap.to("#hero-text-left", {
+            x: -36,
+            ease: "none",
+            force3D: true,
+            scrollTrigger: {
+              trigger: "#top",
+              start: "top top",
+              end: "bottom top",
+              scrub: 0.35
+            }
+          });
+          gsap.to("#hero-text-right", {
+            x: 36,
+            ease: "none",
+            force3D: true,
+            scrollTrigger: {
+              trigger: "#top",
+              start: "top top",
+              end: "bottom top",
+              scrub: 0.35
+            }
+          });
         }
-      });
+
+        gsap.to("#hero-visual", {
+          y: -24,
+          scale: 1.03,
+          ease: "none",
+          force3D: true,
+          scrollTrigger: {
+            trigger: "#top",
+            start: "top top",
+            end: "bottom top",
+            scrub: 0.35
+          }
+        });
+
+        gsap.to("#scroll-cue", {
+          opacity: 0,
+          y: 10,
+          ease: "none",
+          scrollTrigger: {
+            trigger: "#top",
+            start: "top top",
+            end: "20% top",
+            scrub: true
+          }
+        });
+      }
     }
   }
 })();

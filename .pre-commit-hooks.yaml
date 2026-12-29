@@ -11,7 +11,7 @@
   name: OWASP loophole scanner
   description: Run the stdlib loophole scanner on staged files and fail on High or Critical findings.
   entry: scripts/precommit_loophole_scan.py
-  language: python
+  language: script
   types: [text]
   pass_filenames: true
   require_serial: true

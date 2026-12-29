@@ -388,6 +388,15 @@ RULES: list[Rule] = [
         "Pin third-party actions to a full 40-character commit SHA and let Dependabot keep them updated.",
         path_globs=(".github/workflows/*", ".github/actions/*", "*action.yml", "*action.yaml"),
     ),
+    # --- Infrastructure as Code (IAC-02 is a whole-block check: see check_terraform) ---
+    Rule(
+        "IAC-01", "Terraform S3 ACL allows public access", "High", "high", "CWE-284",
+        ("A02:2025",), "12D IaC & Cloud",
+        re.compile(r"(?<![\w.-])acl\s*=\s*\"public-read(?:-write)?\""),
+        "Set the ACL to private and enable all four aws_s3_bucket_public_access_block settings; serve public files "
+        "through CloudFront with origin access control.",
+        extensions=(".tf",),
+    ),
     # --- Loop & Resource Exhaustion Hazards ---
     Rule(
         "LOOP-01", "Potential ReDoS regex (nested quantifier)", "Medium", "low", "CWE-1333",
@@ -427,6 +436,7 @@ FILE_CHECK_META: dict[str, dict] = {
     "GHA-01": {"title": "pull_request_target workflow checks out untrusted PR code", "cwe": "CWE-829", "owasp": ["A03:2025", "A08:2025"], "module": "12C CI/CD Security"},
     "DOCKER-01": {"title": "Container base image uses :latest or no tag", "cwe": "CWE-1357", "owasp": ["A03:2025"], "module": "12A Container Security"},
     "DOCKER-02": {"title": "Container runs as root (no non-root USER in final stage)", "cwe": "CWE-250", "owasp": ["A02:2025"], "module": "12A Container Security"},
+    "IAC-02": {"title": "Terraform security group opens SSH, RDP or a database port to the internet", "cwe": "CWE-284", "owasp": ["A02:2025"], "module": "12D IaC & Cloud"},
 }
 
 SENSITIVE_FILE_GLOBS = (
@@ -700,6 +710,88 @@ def check_dockerfile(rel: str, text: str) -> list[Finding]:
     )]
 
 
+# SSH, RDP, then SQL Server, Oracle, MySQL, PostgreSQL, Redshift, Redis, Cassandra, Elasticsearch, Memcached, MongoDB.
+TF_SENSITIVE_PORTS = (22, 3389, 1433, 1521, 3306, 5432, 5439, 6379, 9042, 9200, 11211, 27017)
+# An unclosed string runs to the end of its line, so every alternative matches in linear time.
+TF_STRING_OR_COMMENT_RE = re.compile(
+    r'<<-?([\w-]+)\n.*?(?:^[ \t]*\1[ \t]*$|\Z)'  # heredoc first: shell in user_data often holds "/*" or quotes
+    r'|"(?:\\[^\n]|[^"\\\n])*"?|#[^\n]*|//[^\n]*|/\*.*?(?:\*/|\Z)',
+    re.DOTALL | re.MULTILINE,
+)
+TF_INGRESS_RE = re.compile(
+    r'\bingress\s*\{|\bdynamic\s+"ingress"\s*\{'
+    r'|\bresource\s+"(aws_security_group_rule|aws_vpc_security_group_ingress_rule)"\s+"[^"\n]*"\s*\{'
+)
+TF_CIDR_RE = re.compile(r"\b(?:(?:ipv6_)?cidr_blocks|cidr_ipv[46])\s*=([^\]=]*)")
+TF_ANYWHERE_RE = re.compile(r'"(?:0\.0\.0\.0/0|::/0)"')
+
+
+def _blank(text: str) -> str:
+    return re.sub(r"[^\n]", " ", text)
+
+
+def _tf_attr(body: str, name: str) -> str | None:
+    """Literal value of `name = value` in a block body, or None when it is missing or an expression."""
+    m = re.search(rf'\b{name}\s*=\s*"?(-?\w+)"?[ \t]*(?=[\n}}]|\Z)', body)
+    return m.group(1).lower() if m else None
+
+
+def _tf_open_ports(body: str) -> str:
+    """Describe which sensitive ports an ingress block covers, or '' for none / not decidable."""
+    protocol = _tf_attr(body, "(?:ip_)?protocol")
+    if protocol in ("-1", "all"):
+        return "all ports"
+    if protocol in ("icmp", "icmpv6", "1", "58"):
+        return ""  # from_port / to_port hold the ICMP type and code
+    try:
+        low, high = int(_tf_attr(body, "from_port") or ""), int(_tf_attr(body, "to_port") or "")
+    except ValueError:
+        return ""
+    ports = [str(p) for p in TF_SENSITIVE_PORTS if low <= p <= high]
+    return f"port {', '.join(ports)}" if ports else ""
+
+
+def check_terraform(rel: str, text: str) -> list[Finding]:
+    """Ingress rules open to the internet on a sensitive port. The port and the CIDR are separate attributes
+    in any order, so this reads whole blocks instead of lines."""
+    # Same-length copies keep offsets valid: `code` has no comments or heredocs, `braces` has no strings either.
+    code = TF_STRING_OR_COMMENT_RE.sub(lambda m: m.group(0) if m.group(0)[0] == '"' else _blank(m.group(0)), text)
+    braces = TF_STRING_OR_COMMENT_RE.sub(lambda m: _blank(m.group(0)), text)
+    closing: dict[int, int] = {}
+    stack: list[int] = []
+    for m in re.finditer(r"[{}]", braces):
+        if m.group(0) == "{":
+            stack.append(m.start())
+        elif stack:
+            closing[stack.pop()] = m.start()
+
+    findings: list[Finding] = []
+    block_end = line_pos = 0
+    line = 1
+    for block in TF_INGRESS_RE.finditer(code):
+        start = block.end()
+        if block.start() < block_end or start - 1 not in closing:
+            continue  # nested in a block already read, or never closed
+        block_end = closing[start - 1]
+        body = code[start:block_end]
+        if block.group(1) == "aws_security_group_rule" and _tf_attr(body, "type") != "ingress":
+            continue
+        cidr = next((c for c in TF_CIDR_RE.finditer(body) if TF_ANYWHERE_RE.search(c.group(1))), None)
+        ports = _tf_open_ports(body) if cidr else ""
+        if not cidr or not ports:
+            continue
+        anywhere = TF_ANYWHERE_RE.search(cidr.group(1)).group(0)
+        cidr_pos = start + cidr.start()
+        line += text.count("\n", line_pos, cidr_pos)
+        line_pos = cidr_pos
+        findings.append(make_finding(
+            "IAC-02", "High", "high", rel, line, f"ingress from {anywhere} on {ports}",
+            "Limit the source to known CIDRs or a security group; reach SSH / RDP through a VPN, bastion or SSM "
+            "Session Manager, and keep databases in private subnets.",
+        ))
+    return findings
+
+
 def post_adjust(rule: Rule, line: str, severity: str, confidence: str) -> tuple[str, str] | None:
     """Rule-specific tweaks to cut false positives. Return None to drop the match."""
     if rule.rule_id == "SEC-04" and re.search(r"@(?:localhost|127\.0\.0\.1|0\.0\.0\.0|db|postgres|mysql|mongo|redis|example\.com)\b", line):
@@ -820,6 +912,13 @@ def scan_repo(root: Path, only_files: set[str] | None = None,
                     snippet = redact_text(snippet)
                 snippet = snippet[:140]
                 findings.append(make_finding(rule.rule_id, adjusted[0], adjusted[1], rel, idx, snippet, rule.remediation))
+
+        if ext == ".tf":
+            for finding in check_terraform(rel, text):
+                if is_suppressed(lines, finding.line, finding.rule_id):
+                    suppressed += 1
+                else:
+                    findings.append(finding)
 
     findings.sort(key=lambda f: (SEVERITY_RANK.get(f.severity, 9), f.file, f.line))
     return findings, suppressed

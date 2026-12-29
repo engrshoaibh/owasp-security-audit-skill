@@ -2,6 +2,12 @@
 
 All notable changes to this project are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Scanner rules for Terraform: `IAC-01` (S3 ACL `public-read` / `public-read-write`) and `IAC-02` (security group
+  ingress from `0.0.0.0/0` or `::/0` on SSH, RDP or a database port). (#10)
+
 ## [0.5.0] - 2026-12-17
 
 ### Added

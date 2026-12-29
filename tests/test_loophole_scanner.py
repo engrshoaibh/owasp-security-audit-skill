@@ -79,6 +79,8 @@ CASES = [
     ("GHA-02", ".github/workflows/ci.yml", '      run: echo "${{ github.event.issue.title }}"', '      run: echo "$TITLE"'),
     ("GHA-03", ".github/workflows/ci.yml", "      - uses: someorg/some-action@v2",
      "      - uses: someorg/some-action@0123456789abcdef0123456789abcdef01234567 # v2"),
+    ("IAC-01", "s3.tf", 'resource "aws_s3_bucket_acl" "a" {\n  acl = "public-read"\n}',
+     'resource "aws_s3_bucket_acl" "a" {\n  acl = "private"\n}'),
     ("LOOP-02", "agent.py", "ex = AgentExecutor(agent=a, tools=t)", "ex = AgentExecutor(agent=a, tools=t, max_iterations=5)"),
     ("LOOP-03", "worker.py", "while True:\n    poll()\n", "while True:\n    if done():\n        break\n"),
     ("MOB-01", "android/app/src/main/AndroidManifest.xml", '<application android:usesCleartextTraffic="true">',
@@ -241,6 +243,70 @@ class FileChecks(unittest.TestCase):
         ids = rule_ids({"Dockerfile": df})
         self.assertNotIn("DOCKER-01", ids)  # "FROM build" references a stage, not an image
         self.assertNotIn("DOCKER-02", ids)
+
+
+class TerraformIngress(unittest.TestCase):
+    INLINE = (
+        'resource "aws_security_group" "s" {\n  ingress {\n    from_port   = 22\n    to_port     = 22\n'
+        '    protocol    = "tcp"\n    cidr_blocks = ["0.0.0.0/0"]\n  }\n}\n'
+    )
+    RULE = (
+        'resource "aws_security_group_rule" "r" {\n  cidr_blocks = [\n    "10.0.0.0/8",\n    "0.0.0.0/0",\n  ]\n'
+        '  type = "ingress"\n  protocol = "tcp"\n  from_port = 5000\n  to_port = 6000\n}\n'
+    )
+    VPC_RULE = (
+        'resource "aws_vpc_security_group_ingress_rule" "r" {\n  cidr_ipv6 = "::/0"\n  ip_protocol = "tcp"\n'
+        '  from_port = 3389\n  to_port = 3389\n}\n'
+    )
+
+    def hits(self, src: str) -> list[ls.Finding]:
+        return [f for f in scan({"main.tf": src}) if f.rule_id == "IAC-02"]
+
+    def test_open_sensitive_ports_flagged(self):
+        any_protocol = self.INLINE.replace('"tcp"', '"-1"').replace("= 22", "= 0")
+        dynamic = self.INLINE.replace("  ingress {", '  dynamic "ingress" {\n  for_each = [1]\n  content {').replace(
+            "  }\n}\n", "  }\n  }\n}\n")
+        one_line = 'ingress { from_port = 22\n to_port = 22\n cidr_blocks = ["0.0.0.0/0"] }\n'
+        for name, src, line in (("inline", self.INLINE, 6), ("rule", self.RULE, 2), ("vpc", self.VPC_RULE, 2),
+                                ("any", any_protocol, 6), ("dynamic", dynamic, 8), ("one_line", one_line, 3)):
+            with self.subTest(name):
+                self.assertEqual([(f.severity, f.line) for f in self.hits(src)], [("High", line)])
+        self.assertIn("5432", self.hits(self.RULE)[0].snippet)
+
+    def test_each_block_reported_on_its_own_line(self):
+        self.assertEqual([f.line for f in self.hits(self.INLINE + self.INLINE)], [6, 14])
+
+    def test_look_alikes_not_flagged(self):
+        cases = {
+            "https": self.INLINE.replace("= 22", "= 443"),
+            "private": self.INLINE.replace("0.0.0.0/0", "10.0.0.0/8"),
+            "egress": self.INLINE.replace("ingress", "egress"),
+            "egress_rule": self.RULE.replace('"ingress"', '"egress"'),
+            "variable_port": self.INLINE.replace("= 22", "= var.port"),
+            "icmp": self.INLINE.replace('"tcp"', '"icmp"'),
+            "commented": "".join(f"# {l}\n" for l in self.INLINE.splitlines()),
+            "block_comment": f"/*\n{self.INLINE}*/\n",
+            "ports_in_other_block": 'ingress {\n  from_port = 443\n  to_port = 443\n  cidr_blocks = ["0.0.0.0/0"]\n}\n'
+                                    'ingress {\n  from_port = 22\n  to_port = 22\n  cidr_blocks = ["10.0.0.0/8"]\n}\n',
+        }
+        for name, src in cases.items():
+            with self.subTest(name):
+                self.assertEqual(self.hits(src), [])
+
+    def test_braces_in_strings_do_not_end_the_block(self):
+        src = self.INLINE.replace("    from_port ", '    description = "a } b # c"\n    from_port ')
+        self.assertTrue(self.hits(src))
+
+    def test_heredocs(self):
+        script = 'resource "aws_instance" "i" {\n  user_data = <<-EOF\n    %s\n  EOF\n}\n'
+        # A "/*" or a quote in a shell script must not hide the blocks after it.
+        after = script % "rm -rf /var/lib/apt/lists/* && echo \"it" + self.INLINE
+        self.assertEqual([f.line for f in self.hits(after)], [11])
+        self.assertEqual(self.hits(script % self.INLINE), [])
+
+    def test_suppression(self):
+        src = self.INLINE.replace('["0.0.0.0/0"]', '["0.0.0.0/0"] # security-skill: ignore[IAC-02]')
+        self.assertEqual(self.hits(src), [])
 
 
 class Symlinks(unittest.TestCase):

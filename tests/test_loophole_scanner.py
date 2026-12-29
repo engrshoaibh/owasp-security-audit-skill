@@ -140,6 +140,26 @@ class RuleCases(unittest.TestCase):
             "INJ-01",
             rule_ids({"repo.go": 'rows, err := db.Query("SELECT * FROM users WHERE name = \'" + name + "\'")\n'}),
         )
+        self.assertIn(
+            "INJ-01",
+            rule_ids({"repo.go": 'rows, err := db.QueryContext(ctx, fmt.Sprintf("SELECT * FROM u WHERE id=%s", id))\n'}),
+        )
+        self.assertIn(
+            "INJ-01",
+            rule_ids({"repo.go": '_, err := tx.ExecContext(ctx, "DELETE FROM u WHERE id=" + id)\n'}),
+        )
+        self.assertIn(
+            "INJ-01",
+            rule_ids({"repo.go": 'rows, err := s.DB.Query(fmt.Sprintf("SELECT * FROM u WHERE id=%s", id))\n'}),
+        )
+        self.assertIn(
+            "INJ-01",
+            rule_ids({"repo.go": 'rows, err := pool.Query(ctx, fmt.Sprintf("SELECT * FROM u WHERE id=%s", id))\n'}),
+        )
+        self.assertIn(
+            "INJ-01",
+            rule_ids({"repo.go": 'rows, err := db.QueryContext(r.Context(), fmt.Sprintf("SELECT * FROM u WHERE id=%s", id))\n'}),
+        )
         self.assertNotIn(
             "INJ-01",
             rule_ids({"repo.go": 'rows, err := db.Query("SELECT * FROM users WHERE id = $1", id)\n'}),
@@ -151,6 +171,14 @@ class RuleCases(unittest.TestCase):
         self.assertNotIn(
             "INJ-01",
             rule_ids({"repo.go": '_, err := db.Exec("UPDATE users SET active = $1 WHERE id = $2", true, id)\n'}),
+        )
+        self.assertNotIn(
+            "INJ-01",
+            rule_ids({"repo.go": 'rows, err := pool.Query(ctx, "SELECT * FROM users WHERE id = $1", id)\n'}),
+        )
+        self.assertNotIn(
+            "INJ-01",
+            rule_ids({"repo.go": 'ctx.Exec(fmt.Sprintf("echo %s", x))\n'}),
         )
 
     def test_ssti_concatenation(self):

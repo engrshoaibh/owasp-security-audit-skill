@@ -61,7 +61,7 @@
 - [ ] **1.4.5** Automated alerts exist for brute-force spikes, privilege escalations, abnormal traffic/cost spikes, and repeated 401/403/500 responses.
 
 ### 1.5 Secrets Management
-- [ ] **1.5.1** No API keys, DB credentials, signing secrets, or private keys are hardcoded in source code, config defaults, or committed tests.
+- [ ] **1.5.1** No API keys, DB credentials, signing secrets, or private keys are hardcoded in source code, config defaults, or committed tests (scanner `SEC-01`..`SEC-08`; GCP service-account keys are `SEC-07`, Azure account keys `SEC-08`).
 - [ ] **1.5.2** `.env*` (except safe templates like `.env.example`), `*.key`, `*.pem`, `*.p12`, `*.jks`, `*.keystore`, and service-account JSONs are excluded in `.gitignore`.
 - [ ] **1.5.3** Production secrets live in a secrets manager (Vault, AWS/GCP Secret Manager, Azure Key Vault, CI secret store), not plain text in code or container images.
 - [ ] **1.5.4** Automated secret scanning (`gitleaks`, `trufflehog`) runs in pre-commit hooks and CI.

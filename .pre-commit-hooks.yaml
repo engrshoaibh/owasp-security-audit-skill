@@ -1,6 +1,6 @@
 # Hooks other repos can enable with:
 #   - repo: https://github.com/engrshoaibh/owasp-security-audit-skill
-#     rev: v0.5.0
+#     rev: v0.6.0
 #     hooks:
 #       - id: owasp-loophole-scan
 #

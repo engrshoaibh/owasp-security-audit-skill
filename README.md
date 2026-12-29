@@ -349,7 +349,7 @@ To run the same scanner on staged files with [pre-commit](https://pre-commit.com
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/engrshoaibh/owasp-security-audit-skill
-    rev: v0.5.0
+    rev: v0.6.0
     hooks:
       - id: owasp-loophole-scan
 ```

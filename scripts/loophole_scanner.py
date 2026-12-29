@@ -402,6 +402,20 @@ RULES: list[Rule] = [
         "Pin third-party actions to a full 40-character commit SHA and let Dependabot keep them updated.",
         path_globs=(".github/workflows/*", ".github/actions/*", "*action.yml", "*action.yaml"),
     ),
+    Rule(
+        "K8S-01", "Kubernetes privileged container or host namespace", "High", "high", "CWE-250",
+        ("A02:2025",), "12B Kubernetes Security",
+        re.compile(r"(?i)^\s*(?:-\s+)?(?:privileged|allowPrivilegeEscalation|hostNetwork|hostPID)\s*:\s*true\b"),
+        "Set privileged/allowPrivilegeEscalation/hostNetwork/hostPID to false, drop capabilities, and enforce Pod Security Standards Restricted.",
+        extensions=(".yaml", ".yml"),
+    ),
+    Rule(
+        "K8S-02", "Kubernetes hostPath volume mount", "Medium", "medium", "CWE-250",
+        ("A02:2025",), "12B Kubernetes Security",
+        re.compile(r"^\s*(?:-\s+)?hostPath\s*:"),
+        "Avoid hostPath mounts (especially /var/run/docker.sock or /); use emptyDir, PVC, or projected volumes, or restrict readOnly and a narrow path for node logging agents.",
+        extensions=(".yaml", ".yml"),
+    ),
     # --- Infrastructure as Code (IAC-02 is a whole-block check: see check_terraform) ---
     Rule(
         "IAC-01", "Terraform S3 ACL allows public access", "High", "high", "CWE-284",
@@ -709,6 +723,20 @@ def check_gcp_service_account(rel: str, text: str) -> list[Finding]:
 
 
 FROM_RE = re.compile(r"^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)(?:\s+AS\s+(\S+))?", re.IGNORECASE)
+K8S_KIND_RE = re.compile(
+    r"(?i)^\s*kind\s*:\s*(?:Pod|Deployment|DaemonSet|StatefulSet|Job|CronJob|ReplicaSet|ReplicationController)\b"
+)
+YAML_DOC_SEP_RE = re.compile(r"^---(?:\s*(?:#.*)?)$")
+
+
+def _k8s_doc_has_workload(lines: list[str], idx: int) -> bool:
+    start = idx - 1
+    while start > 0 and not YAML_DOC_SEP_RE.match(lines[start - 1]):
+        start -= 1
+    end = idx
+    while end < len(lines) and not YAML_DOC_SEP_RE.match(lines[end]):
+        end += 1
+    return any(K8S_KIND_RE.match(l) for l in lines[start:end])
 
 
 def check_dockerfile(rel: str, text: str) -> list[Finding]:
@@ -924,6 +952,9 @@ def scan_repo(root: Path, only_files: set[str] | None = None,
                 match = rule.pattern.search(line)
                 if not match:
                     continue
+                if rule.rule_id.startswith("K8S-"):
+                    if rel.startswith(".github/") or not _k8s_doc_has_workload(lines, idx):
+                        continue
                 if rule.rule_id == "LOOP-02":
                     window = "\n".join(lines[max(0, idx - 1): min(len(lines), idx + 10)])
                     if any(k in window for k in ("max_iterations", "max_execution_time", "recursion_limit")):

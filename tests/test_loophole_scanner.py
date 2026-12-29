@@ -90,6 +90,12 @@ CASES = [
     ("GHA-02", ".github/workflows/ci.yml", '      run: echo "${{ github.event.issue.title }}"', '      run: echo "$TITLE"'),
     ("GHA-03", ".github/workflows/ci.yml", "      - uses: someorg/some-action@v2",
      "      - uses: someorg/some-action@0123456789abcdef0123456789abcdef01234567 # v2"),
+    ("K8S-01", "deploy.yaml",
+     "apiVersion: v1\nkind: Pod\nspec:\n  containers:\n  - securityContext:\n      privileged: true\n",
+     "apiVersion: v1\nkind: Pod\nspec:\n  containers:\n  - securityContext:\n      privileged: false\n"),
+    ("K8S-02", "deploy.yaml",
+     "apiVersion: apps/v1\nkind: Deployment\nspec:\n  template:\n    spec:\n      volumes:\n      - name: docker\n        hostPath:\n          path: /var/run/docker.sock\n",
+     "apiVersion: apps/v1\nkind: Deployment\nspec:\n  template:\n    spec:\n      volumes:\n      - name: tmp\n        emptyDir: {}\n"),
     ("IAC-01", "s3.tf", 'resource "aws_s3_bucket_acl" "a" {\n  acl = "public-read"\n}',
      'resource "aws_s3_bucket_acl" "a" {\n  acl = "private"\n}'),
     ("LOOP-02", "agent.py", "ex = AgentExecutor(agent=a, tools=t)", "ex = AgentExecutor(agent=a, tools=t, max_iterations=5)"),
@@ -347,6 +353,67 @@ class FileChecks(unittest.TestCase):
         ids = rule_ids({"Dockerfile": df})
         self.assertNotIn("DOCKER-01", ids)  # "FROM build" references a stage, not an image
         self.assertNotIn("DOCKER-02", ids)
+
+    def test_k8s_hostpath_and_host_network(self):
+        host_path = (
+            "apiVersion: apps/v1\nkind: Deployment\nspec:\n  template:\n    spec:\n"
+            "      volumes:\n      - name: docker\n        hostPath:\n          path: /var/run/docker.sock\n"
+        )
+        host_path_list = (
+            "apiVersion: apps/v1\nkind: Deployment\nspec:\n  template:\n    spec:\n"
+            "      volumes:\n      - hostPath:\n          path: /var/log\n"
+        )
+        host_net = (
+            "apiVersion: v1\nkind: Pod\nspec:\n  hostNetwork: true\n  containers:\n  - name: app\n"
+        )
+        hp_hits = [f for f in scan({"k8s/deploy.yaml": host_path}) if f.rule_id.startswith("K8S-")]
+        self.assertEqual([(f.rule_id, f.severity, f.confidence) for f in hp_hits], [("K8S-02", "Medium", "medium")])
+        hp_list_hits = [f for f in scan({"k8s/deploy.yaml": host_path_list}) if f.rule_id.startswith("K8S-")]
+        self.assertEqual([(f.rule_id, f.severity, f.confidence) for f in hp_list_hits], [("K8S-02", "Medium", "medium")])
+        hn_hits = [f for f in scan({"pod.yml": host_net}) if f.rule_id.startswith("K8S-")]
+        self.assertEqual([(f.rule_id, f.severity, f.confidence) for f in hn_hits], [("K8S-01", "High", "high")])
+
+    def test_k8s_additional_workload_kinds(self):
+        for kind in ("Job", "CronJob", "ReplicaSet", "ReplicationController"):
+            manifest = (
+                f"apiVersion: batch/v1\nkind: {kind}\nspec:\n"
+                "  containers:\n  - securityContext:\n      privileged: true\n"
+            )
+            with self.subTest(kind=kind):
+                hits = [f for f in scan({"k8s/job.yaml": manifest}) if f.rule_id == "K8S-01"]
+                self.assertEqual([(f.severity, f.confidence) for f in hits], [("High", "high")])
+
+    def test_k8s_multi_document_yaml_scoping(self):
+        clean_deploy_with_configmap = (
+            "apiVersion: v1\nkind: ConfigMap\ndata:\n  privileged: true\n"
+            "---\n"
+            "apiVersion: apps/v1\nkind: Deployment\nspec:\n  template:\n    spec:\n      containers:\n      - name: app\n"
+        )
+        self.assertNotIn("K8S-01", rule_ids({"k8s/all.yaml": clean_deploy_with_configmap}))
+        priv_deploy_with_configmap = (
+            "apiVersion: v1\nkind: ConfigMap\ndata:\n  note: ok\n"
+            "---\n"
+            "apiVersion: apps/v1\nkind: Deployment\nspec:\n  template:\n    spec:\n"
+            "      containers:\n      - securityContext:\n          privileged: true\n"
+        )
+        self.assertIn("K8S-01", rule_ids({"k8s/all.yaml": priv_deploy_with_configmap}))
+
+    def test_k8s_skips_compose_and_github_workflows(self):
+        compose = "services:\n  db:\n    image: postgres\n    privileged: true\n"
+        workflow = (
+            "name: ci\non: push\njobs:\n  t:\n    runs-on: ubuntu-latest\n"
+            "    container:\n      image: node:20\n      options: --privileged\n"
+            "    steps:\n      - run: echo hi\n"
+        )
+        # Compose has privileged but no Kubernetes kind; workflows live under .github/
+        for files in (
+            {"docker-compose.yml": compose},
+            {".github/workflows/ci.yml": "kind: Pod\nprivileged: true\nhostPath:\n  path: /\n"},
+            {".github/workflows/ci.yml": workflow},
+        ):
+            ids = rule_ids(files)
+            self.assertNotIn("K8S-01", ids)
+            self.assertNotIn("K8S-02", ids)
 
 
 class TerraformIngress(unittest.TestCase):

@@ -355,6 +355,8 @@ class StackTests(unittest.TestCase):
         self.assertEqual(schema.resolve_control(snap, "ios_ats")["effective"], "Medium")
         self.assertEqual(schema.resolve_control(snap, "dependencies")["effective"], "High")
         self.assertEqual(schema.rule_control("web", "INJ-02"), "input_validation")
+        self.assertEqual(schema.rule_control("web", "K8S-01"), "misconfig")
+        self.assertEqual(schema.rule_control("web", "K8S-02"), "misconfig")
         self.assertEqual(schema.rule_control("mobile", "LOOP-01"), "")
 
 

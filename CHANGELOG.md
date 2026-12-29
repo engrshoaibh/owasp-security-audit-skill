@@ -2,6 +2,12 @@
 
 All notable changes to this project are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Scanner rules `SEC-07` (GCP service-account private keys, including minified or embedded JSON) and `SEC-08`
+  (Azure Storage / Cosmos DB account keys in connection strings). Key material is never printed. (#13)
+
 ## [0.5.0] - 2026-12-17
 
 ### Added

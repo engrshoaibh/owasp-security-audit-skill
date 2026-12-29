@@ -26,6 +26,15 @@ SAMPLE_OPENAI = "sk-" + "proj-" + "a1B2c3D4e5F6g7H8i9J0kLmN"
 SAMPLE_GITHUB = "gh" + "p_" + "A" * 36
 SAMPLE_GOOGLE = "AI" + "za" + "Sy" + "B" * 33                     # 39 chars, matches AIza[0-9A-Za-z_-]{35}
 
+SAMPLE_AZURE_KEY = "Zm9v" * 21 + "Zg" + "=="                      # 88 chars, the shape of a 64-byte account key
+AZURE_PREFIX = "DefaultEndpointsProtocol=https;AccountName=acme;AccountKey="
+
+
+def gcp_key_json(body: str = "MIIEfake" * 200, indent: int | None = 2) -> str:
+    """A fake service-account key file. The default body gives a private_key line as long as a real one."""
+    pem = "-----BEGIN " + "PRIVATE KEY-----\n" + body + "\n-----END " + "PRIVATE KEY-----\n"
+    return json.dumps({"type": "service_account", "project_id": "demo", "private_key": pem}, indent=indent)
+
 
 def scan(files: dict[str, str], git: bool = False) -> list[ls.Finding]:
     with tempfile.TemporaryDirectory() as tmp:
@@ -49,6 +58,8 @@ CASES = [
     ("SEC-01", "app.py", f'key = "{SAMPLE_AWS_ID}"', 'key = "AKIA_NOT_A_KEY"'),
     ("SEC-03", "app.js", f'const k = "{SAMPLE_OPENAI}";', 'const k = process.env.OPENAI_API_KEY;'),
     ("SEC-06", "firebase_options.dart", f"apiKey: '{SAMPLE_GOOGLE}',", "apiKey: String.fromEnvironment('KEY'),"),
+    ("SEC-08", "storage.py", f'CONN = "{AZURE_PREFIX}{SAMPLE_AZURE_KEY};EndpointSuffix=core.windows.net"',
+     f'CONN = "{AZURE_PREFIX}<placeholder>;EndpointSuffix=core.windows.net"'),
     ("SEC-04", "db.py", 'URL = "postgres://admin:Xk29fLq@prod-db.internal:5432/app"', 'URL = os.environ["DATABASE_URL"]'),
     ("SEC-05", "auth.js", "const s = process.env.JWT_SECRET || 'dev-secret';", "const s = process.env.JWT_SECRET;"),
     ("TLS-01", "client.py", "requests.get(url, verify=False)", "requests.get(url, verify=True)"),
@@ -128,6 +139,49 @@ class RuleCases(unittest.TestCase):
 
     def test_supabase_rls(self):
         self.assertIn("BAAS-02", rule_ids({"p.sql": "using ((auth.jwt() -> 'user_metadata' ->> 'role') = 'admin');\n"}))
+
+
+class CloudCredentials(unittest.TestCase):
+    def test_gcp_service_account_key(self):
+        text = gcp_key_json()
+        self.assertGreater(max(map(len, text.splitlines())), 500)  # longer than the line rules read
+        hits = [f for f in scan({"config/gcp.json": text}) if f.rule_id == "SEC-07"]
+        self.assertEqual([(f.severity, f.line) for f in hits], [("Critical", 4)])
+        self.assertNotIn("MIIEfake", hits[0].snippet)
+
+    def test_gcp_key_minified_or_embedded(self):
+        minified = gcp_key_json(indent=None)
+        self.assertIn("SEC-07", rule_ids({"gcp.json": minified}))
+        self.assertIn("SEC-07", rule_ids({".env": f"GOOGLE_CREDENTIALS={minified}\n"}))
+        self.assertIn("SEC-07", rule_ids({"appsettings.json": json.dumps({"creds": minified})}))
+
+    def test_gcp_look_alikes_not_flagged(self):
+        no_key = json.dumps({"type": "service_account", "project_id": "demo"})
+        other_type = gcp_key_json().replace("service_account", "authorized_user")
+        for text in (gcp_key_json(body="..."), gcp_key_json(body="YOUR_PRIVATE_KEY"), no_key, other_type):
+            with self.subTest(text=text[:80]):
+                self.assertNotIn("SEC-07", rule_ids({"gcp.json": text}))
+
+    def test_gcp_suppression(self):
+        text = gcp_key_json().replace('"demo",', '"demo", "_note": "security-skill: ignore[SEC-07]",')
+        self.assertNotIn("SEC-07", rule_ids({"gcp.json": text}))
+
+    def test_azure_json_escaped_and_cosmos(self):
+        escaped = "\\u002B" + SAMPLE_AZURE_KEY[1:]
+        self.assertIn("SEC-08", rule_ids({"appsettings.json": f'{{"Storage": "{AZURE_PREFIX}{escaped}"}}'}))
+        cosmos = f"AccountEndpoint=https://acme.documents.azure.com:443/;AccountKey={SAMPLE_AZURE_KEY};"
+        self.assertIn("SEC-08", rule_ids({".env": f"COSMOS={cosmos}\n"}))
+
+    def test_azure_look_alikes_not_flagged(self):
+        azurite = "Eby8vdM02xNO" + SAMPLE_AZURE_KEY[12:]  # starts like the public Azurite emulator key
+        for value in ("UseDevelopmentStorage=true", AZURE_PREFIX + "${STORAGE_KEY}", AZURE_PREFIX + azurite):
+            with self.subTest(value=value[:70]):
+                self.assertNotIn("SEC-08", rule_ids({"a.py": f'CONN = "{value}"\n'}))
+
+    def test_azure_key_masked(self):
+        line = f'CONN = "{AZURE_PREFIX}{SAMPLE_AZURE_KEY}"'
+        for out in (scan({"a.py": line + "\n"})[0].snippet, ls.redact_text(line)):
+            self.assertNotIn(SAMPLE_AZURE_KEY[:12], out)
 
 
 class MobileFileChecks(unittest.TestCase):

@@ -204,6 +204,14 @@
     });
   }
 
+  var npxCopy = document.getElementById("npx-install-copy");
+  var npxText = document.getElementById("npx-install-text");
+  if (npxCopy && npxText) {
+    npxCopy.addEventListener("click", function () {
+      copyText(npxText.textContent, npxCopy);
+    });
+  }
+
   // 9-Tool Setup Tabs
   var toolTabs = Array.prototype.slice.call(document.querySelectorAll("#tool-tabs .tool-tab"));
   var setupPanel = document.getElementById("setup-panel");

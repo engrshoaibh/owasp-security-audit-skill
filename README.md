@@ -71,7 +71,17 @@ Open your AI coding app and paste this one sentence into the chat:
 
 Your AI will put the skill files in the right folder for itself.
 
-### Option 2 — Manual Setup: Pick Your AI App
+### Option 2 — One-Command Install (`skills.sh`)
+
+If you have Node.js installed, install the skill into your coding agents in one command:
+
+```bash
+npx skills add engrshoaibh/owasp-security-audit-skill
+```
+
+*(Add `-g -y` to install globally without prompts.)*
+
+### Option 3 — Manual Setup: Pick Your AI App
 
 Prefer to copy one command yourself? Open a terminal first:
 - **In VS Code, Cursor, Windsurf, or Antigravity:** click **Terminal → New Terminal** in the top menu bar.

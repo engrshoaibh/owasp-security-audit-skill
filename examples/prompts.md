@@ -86,7 +86,7 @@ You don't need to name the skill: these phrases trigger it. In Claude Code you c
 ## Try it on the demo app
 
 ```bash
-cp -r examples/vulnerable-flask-app /tmp/vuln-demo && mv /tmp/vuln-demo/app.py.demo /tmp/vuln-demo/app.py
+cp -r tests/fixtures/vulnerable-flask-app /tmp/vuln-demo && mv /tmp/vuln-demo/app.py.demo /tmp/vuln-demo/app.py
 python scripts/loophole_scanner.py --target /tmp/vuln-demo
 ```
 Then open `/tmp/vuln-demo` in your agent, ask `Audit this project`, and compare with [sample-report.md](./sample-report.md).

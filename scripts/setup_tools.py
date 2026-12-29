@@ -308,107 +308,52 @@ def check_prerequisites(profiles: set[str] | None = None, verify_versions: bool 
     }
 
 
-def _install_tool(spec: ToolSpec, managers: dict[str, str | None], verbose: bool = False) -> dict[str, Any]:
+def _manual_install_commands(spec: ToolSpec, managers: dict[str, str | None]) -> list[str]:
     system = platform.system().lower()
-    attempts: list[tuple[str, list[str]]] = []
-
+    cmds: list[str] = []
     if system == "windows":
         if spec.scoop_pkg and managers.get("scoop"):
             if spec.scoop_bucket:
-                if verbose:
-                    print(f"[*] Ensuring Scoop bucket '{spec.scoop_bucket}'...", file=sys.stderr)
-                bucket_cmd = [managers["scoop"], "bucket", "add", spec.scoop_bucket]
+                bucket_cmd = f"scoop bucket add {spec.scoop_bucket}"
                 if spec.scoop_bucket_url:
-                    bucket_cmd.append(spec.scoop_bucket_url)
-                _run_cmd(bucket_cmd, timeout=120)
-            attempts.append((f"scoop install {spec.scoop_pkg}", [managers["scoop"], "install", spec.scoop_pkg]))
+                    bucket_cmd += f" {spec.scoop_bucket_url}"
+                cmds.append(bucket_cmd)
+            cmds.append(f"scoop install {spec.scoop_pkg}")
         if spec.winget_id and managers.get("winget"):
-            attempts.append((
-                f"winget install {spec.winget_id}",
-                [
-                    managers["winget"], "install", "--id", spec.winget_id, "-e",
-                    "--accept-package-agreements", "--accept-source-agreements", "--silent",
-                ],
-            ))
+            cmds.append(f"winget install --id {spec.winget_id} -e")
         if spec.choco_pkg and managers.get("choco"):
-            attempts.append((f"choco install {spec.choco_pkg}", [managers["choco"], "install", spec.choco_pkg, "-y"]))
+            cmds.append(f"choco install {spec.choco_pkg}")
     else:
         if spec.brew_pkg and managers.get("brew"):
-            brew = managers["brew"]
-            cmd = [brew, "install", "--cask", spec.brew_pkg] if spec.brew_cask else [brew, "install", spec.brew_pkg]
-            attempts.append((" ".join(["brew", *cmd[1:]]), cmd))
+            cmds.append(f"brew install --cask {spec.brew_pkg}" if spec.brew_cask else f"brew install {spec.brew_pkg}")
 
     if spec.npm_pkg:
-        npm = _which_outside_cwd("npm")
-        if npm:
-            attempts.append((f"npm install -g {spec.npm_pkg}", [npm, "install", "-g", spec.npm_pkg]))
+        cmds.append(f"npm install -g {spec.npm_pkg}")
+    if spec.pip_pkg:
+        if spec.isolated_venv:
+            cmds.append(f"python3 -m venv .venv && .venv/bin/pip install {spec.pip_pkg}")
+        else:
+            cmds.append(f"python3 -m pip install {spec.pip_pkg}")
+    return cmds
 
-    if spec.pip_pkg and not spec.isolated_venv:
-        attempts.append((f"pip install {spec.pip_pkg}", [sys.executable, "-m", "pip", "install", "--quiet", spec.pip_pkg]))
 
-    errors: list[str] = []
-    if spec.isolated_venv and spec.pip_pkg:
-        venv_dir = VENV_ROOT / spec.name
-        bin_dir = "Scripts" if os.name == "nt" else "bin"
-        venv_py = venv_dir / bin_dir / ("python.exe" if os.name == "nt" else "python")
-        if verbose:
-            print(f"[*] Installing {spec.name} in isolated venv: {venv_dir}", file=sys.stderr)
-        try:
-            venv_dir.parent.mkdir(parents=True, exist_ok=True)
-            if not venv_py.exists():
-                v_code, v_out = _run_cmd([sys.executable, "-m", "venv", str(venv_dir)], timeout=120)
-                if v_code != 0:
-                    raise RuntimeError(f"venv creation failed: {v_out[-250:]}")
-            p_code, p_out = _run_cmd([str(venv_py), "-m", "pip", "install", "--quiet", spec.pip_pkg], timeout=300)
-            if p_code == 0:
-                if os.name == "nt":
-                    raw_script = venv_dir / "Scripts" / spec.name
-                    exe_file = venv_dir / "Scripts" / f"{spec.name}.exe"
-                    cmd_shim = venv_dir / "Scripts" / f"{spec.name}.cmd"
-                    if raw_script.exists() and not exe_file.exists():
-                        cmd_shim.write_text(f'@echo off\r\n"%~dp0python.exe" "%~dp0{spec.name}" %*\r\n', encoding="utf-8")
-                loc = _find_tool(spec)
-                return {
-                    "name": spec.name,
-                    "status": "installed" if loc else "installed_restart_path",
-                    "method": f"isolated venv pip install {spec.pip_pkg}",
-                    "location": loc,
-                }
-            errors.append(f"isolated venv pip install {spec.pip_pkg} -> exit {p_code}: {p_out[-250:]}")
-        except Exception as exc:  # noqa: BLE001
-            errors.append(f"isolated venv {spec.name} -> {exc}")
-
-    if not attempts:
-        return {"name": spec.name, "status": "skipped", "reason": "No supported package manager configured for this OS"}
-
-    for label, cmd in attempts:
-        if verbose:
-            print(f"[*] Installing {spec.name} via: {label}", file=sys.stderr)
-        try:
-            code, out = _run_cmd(cmd, timeout=300)
-            if code == 0:
-                loc = _find_tool(spec)
-                post_note = ""
-                if spec.post_install_cmd and loc:
-                    if verbose:
-                        print(f"[*] Running post-install setup for {spec.name}...", file=sys.stderr)
-                    try:
-                        p_code, p_out = _run_cmd(list(spec.post_install_cmd), timeout=240)
-                        if p_code != 0:
-                            post_note = f" (post-setup exited {p_code})"
-                    except Exception as p_exc:  # noqa: BLE001
-                        post_note = f" (post-setup warning: {p_exc})"
-                return {
-                    "name": spec.name,
-                    "status": "installed" if loc else "installed_restart_path",
-                    "method": label + post_note,
-                    "location": loc,
-                }
-            errors.append(f"{label} -> exit {code}: {out[-250:]}")
-        except Exception as exc:  # noqa: BLE001
-            errors.append(f"{label} -> {exc}")
-
-    return {"name": spec.name, "status": "failed", "reason": " | ".join(errors)}
+def _manual_install_plan(spec: ToolSpec, managers: dict[str, str | None], verbose: bool = False) -> dict[str, Any]:
+    cmds = _manual_install_commands(spec, managers)
+    if not cmds:
+        return {
+            "name": spec.name,
+            "status": "manual_install_required",
+            "reason": "Install this tool manually using your OS package manager or official documentation.",
+        }
+    if verbose:
+        print(f"[*] Manual install command for {spec.name}: {' ; '.join(cmds)}", file=sys.stderr)
+    return {
+        "name": spec.name,
+        "status": "manual_install_required",
+        "method": " ; ".join(cmds),
+        "commands": cmds,
+        "reason": "Automatic downloads are disabled; run the command above manually.",
+    }
 
 
 def format_markdown(status: dict[str, Any], install_actions: list[dict[str, Any]] | None = None) -> str:
@@ -432,10 +377,10 @@ def format_markdown(status: dict[str, Any], install_actions: list[dict[str, Any]
         lines.append(f"| `{t['name']}` | `{t['profile']}` | {st} | `{loc}` | {t['description']} |")
 
     if install_actions:
-        lines.append("\n## Download & Setup Actions")
+        lines.append("\n## Manual Install Commands")
         for act in install_actions:
             detail = act.get("method") or act.get("reason", "")
-            lines.append(f"- **`{act['name']}`**: `{act['status']}` ({detail})")
+            lines.append(f"- **`{act['name']}`**: `{act['status']}` — `{detail}`")
     return "\n".join(lines)
 
 
@@ -443,15 +388,15 @@ def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-    parser = argparse.ArgumentParser(description="Check & auto-install Security Skill prerequisites")
+    parser = argparse.ArgumentParser(description="Check Security Skill prerequisites and print manual install commands")
     parser.add_argument("--check", action="store_true", help="Check prerequisite status (default action)")
-    parser.add_argument("--install", action="store_true", help="Download and set up missing prerequisites automatically")
+    parser.add_argument("--install", action="store_true", help="Print manual install commands for missing prerequisites (no automatic downloads)")
     parser.add_argument(
         "--profile",
         default="core,web,python",
-        help="Comma-separated tool profiles to check/install (core,web,python,sast,iac,baas,all). Default: core,web,python",
+        help="Comma-separated tool profiles to check (core,web,python,sast,iac,baas,all). Default: core,web,python",
     )
-    parser.add_argument("--tools", help="Explicit comma-separated tool names to install/check (overrides --profile)")
+    parser.add_argument("--tools", help="Explicit comma-separated tool names to check (overrides --profile)")
     parser.add_argument("--verify", action="store_true", help="Probe installed tool versions")
     parser.add_argument("--format", choices=("markdown", "json"), default="markdown", help="Output format")
     parser.add_argument("--verbose", action="store_true", help="Print progress to stderr")
@@ -473,14 +418,13 @@ def main() -> int:
                 if spec.name.lower() not in explicit_tools:
                     continue
             elif spec.profile not in target_profiles or spec.profile == "runtime":
-                # Runtimes (python/java/git/npm) are only auto-installed if explicitly named in --tools
                 continue
             if _find_tool(spec) is not None:
                 install_actions.append({"name": spec.name, "status": "already_installed", "method": _find_tool(spec)})
                 continue
-            install_actions.append(_install_tool(spec, managers, verbose=args.verbose))
+            install_actions.append(_manual_install_plan(spec, managers, verbose=args.verbose))
 
-    status = check_prerequisites(None if explicit_tools else target_profiles, verify_versions=args.verify or args.install)
+    status = check_prerequisites(None if explicit_tools else target_profiles, verify_versions=args.verify)
     if explicit_tools is not None:
         status["tools"] = [t for t in status["tools"] if t["name"].lower() in explicit_tools]
 

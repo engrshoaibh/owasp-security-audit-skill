@@ -335,19 +335,11 @@ def step_tools(lab: Lab, args: argparse.Namespace) -> str:
         raise Blocked("Needs the install gate. Ask the user once to install: " + "; ".join(plan) + java_note +
                       ". Then re-run with --install.")
     managers = setup_tools.detect_managers()
-    results = []
+    cmds = []
     for n in missing:
-        res = setup_tools._install_tool(specs[n], managers, verbose=True)
-        results.append(f"{n}: {res['status']}")
-        if res["status"] == "failed":
-            raise Blocked(f"Installing {n} failed: {res.get('reason', '')[:300]}. Install it by hand, then re-run.")
-        if res["status"] == "installed_restart_path":
-            raise Blocked(f"{n} was installed but is not on PATH in this terminal yet. Open a new terminal (or "
-                          "restart the agent) and re-run; the lab resumes here.")
-    if "docker" in missing:
-        raise Blocked("Docker Desktop was installed. It needs a sign-out/sign-in (WSL 2 setup) before first use; "
-                      "start Docker Desktop once, then re-run.")
-    return "installed: " + ", ".join(results)
+        plan = setup_tools._manual_install_plan(specs[n], managers, verbose=True)
+        cmds.append(f"{n}: {plan.get('method') or plan.get('reason')}")
+    raise Blocked("Automatic tool downloads are disabled. Install the missing tools manually, then re-run: " + " | ".join(cmds))
 
 
 # ---------------------------------------------------------------------------- step 3: static checks

@@ -1,10 +1,10 @@
 # Security Audit: vulnerable-flask-app
 
 > Sample output of a **full audit** with this skill, run against the intentionally vulnerable demo in
-> [`vulnerable-flask-app/`](./vulnerable-flask-app/) (copied out, with `app.py.demo` renamed to `app.py`). The raw scanner output is in [`sample-scan.json`](./sample-scan.json).
+> [`vulnerable-flask-app/`](../tests/fixtures/vulnerable-flask-app/) (copied out, with `app.py.demo` renamed to `app.py`). The raw scanner output is in [`sample-scan.json`](../tests/fixtures/sample-scan.json).
 
 **Verdict:** Not approved
-**Scope:** Python 3 / Flask / SQLite, Docker · `examples/vulnerable-flask-app` · static review
+**Scope:** Python 3 / Flask / SQLite, Docker · `tests/fixtures/vulnerable-flask-app` · static review
 **Coverage:** static ✓ · secrets ✓ · SCA partial (`flask` is unpinned and there is no lockfile, so CVE matching is unreliable) · DAST skipped (no running instance) · manual access-control review ✓
 
 | Critical | High | Medium | Low | Needs review |

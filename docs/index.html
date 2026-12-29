@@ -194,11 +194,70 @@
       </div>
     </section>
 
-    <!-- Supported Tools Strip -->
-    <section class="tools-bar" aria-label="Supported AI tools">
-      <div class="container tools-bar-inner">
-        <span class="tools-bar-label">Works with</span>
-        <span class="tools-bar-list">Claude Code · Google Antigravity · Cursor · Windsurf · GitHub Copilot · Gemini CLI · Cline · Aider · OpenAI Codex</span>
+    <!-- Works With: Big Type + Circular Scroll Logo Carousel -->
+    <section class="tools-showcase" id="works-with" aria-label="Supported AI tools">
+      <div class="container tools-showcase-grid">
+        <div class="tools-heading-col" data-reveal>
+          <div class="section-kicker">Ecosystem</div>
+          <h2 class="tools-big-title">Works<br>With</h2>
+          <p class="tools-lead">Drop-in OWASP security workflows for 9 leading AI coding agents and CLI tools.</p>
+          <div class="tools-active-readout" aria-live="polite">
+            <span class="tools-active-dot" aria-hidden="true"></span>
+            <span class="tools-active-name" id="tools-active-name">Claude Code</span>
+            <span class="tools-active-count" id="tools-active-count">01 / 09</span>
+          </div>
+        </div>
+
+        <div class="tools-wheel-col">
+          <div class="tools-wheel-stage" id="tools-wheel-stage" role="region" aria-label="AI tools logo carousel">
+            <div class="tools-wheel-ring" aria-hidden="true"></div>
+
+            <button type="button" class="tool-orb is-active" data-tool-index="0" data-tool-name="Claude Code" aria-label="Claude Code">
+              <span class="tool-orb-circle"><img src="logos/claude.svg" alt="Claude Code" width="44" height="44" loading="lazy" decoding="async"></span>
+              <span class="tool-orb-label">Claude Code</span>
+            </button>
+
+            <button type="button" class="tool-orb" data-tool-index="1" data-tool-name="Google Antigravity" aria-label="Google Antigravity">
+              <span class="tool-orb-circle"><img src="logos/antigravity.svg" alt="Google Antigravity" width="44" height="44" loading="lazy" decoding="async"></span>
+              <span class="tool-orb-label">Google Antigravity</span>
+            </button>
+
+            <button type="button" class="tool-orb" data-tool-index="2" data-tool-name="Cursor" aria-label="Cursor">
+              <span class="tool-orb-circle"><img src="logos/cursor.svg" alt="Cursor" width="44" height="44" loading="lazy" decoding="async"></span>
+              <span class="tool-orb-label">Cursor</span>
+            </button>
+
+            <button type="button" class="tool-orb" data-tool-index="3" data-tool-name="Windsurf" aria-label="Windsurf">
+              <span class="tool-orb-circle"><img src="logos/windsurf.svg" alt="Windsurf" width="44" height="44" loading="lazy" decoding="async"></span>
+              <span class="tool-orb-label">Windsurf</span>
+            </button>
+
+            <button type="button" class="tool-orb" data-tool-index="4" data-tool-name="GitHub Copilot" aria-label="GitHub Copilot">
+              <span class="tool-orb-circle"><img src="logos/copilot.svg" alt="GitHub Copilot" width="44" height="44" loading="lazy" decoding="async"></span>
+              <span class="tool-orb-label">GitHub Copilot</span>
+            </button>
+
+            <button type="button" class="tool-orb" data-tool-index="5" data-tool-name="Gemini CLI" aria-label="Gemini CLI">
+              <span class="tool-orb-circle"><img src="logos/gemini.svg" alt="Gemini CLI" width="44" height="44" loading="lazy" decoding="async"></span>
+              <span class="tool-orb-label">Gemini CLI</span>
+            </button>
+
+            <button type="button" class="tool-orb" data-tool-index="6" data-tool-name="Cline" aria-label="Cline">
+              <span class="tool-orb-circle"><img src="logos/cline.svg" alt="Cline" width="44" height="44" loading="lazy" decoding="async"></span>
+              <span class="tool-orb-label">Cline</span>
+            </button>
+
+            <button type="button" class="tool-orb" data-tool-index="7" data-tool-name="Aider" aria-label="Aider">
+              <span class="tool-orb-circle"><img src="logos/aider.png" alt="Aider" width="44" height="44" loading="lazy" decoding="async"></span>
+              <span class="tool-orb-label">Aider</span>
+            </button>
+
+            <button type="button" class="tool-orb" data-tool-index="8" data-tool-name="OpenAI Codex" aria-label="OpenAI Codex">
+              <span class="tool-orb-circle"><img src="logos/openai.svg" alt="OpenAI Codex" width="44" height="44" loading="lazy" decoding="async"></span>
+              <span class="tool-orb-label">OpenAI Codex</span>
+            </button>
+          </div>
+        </div>
       </div>
     </section>
 

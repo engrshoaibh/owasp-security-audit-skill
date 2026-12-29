@@ -439,4 +439,90 @@
       }
     }
   }
+
+  // Works With: Circular Scroll Logo Carousel (always renders cleanly, even with reduced motion)
+  var toolOrbs = Array.prototype.slice.call(document.querySelectorAll("#tools-wheel-stage .tool-orb"));
+  var activeNameEl = document.getElementById("tools-active-name");
+  var activeCountEl = document.getElementById("tools-active-count");
+  if (toolOrbs.length) {
+    var orbCount = toolOrbs.length;
+    var wheelState = { pos: 0 };
+
+    function renderWheel(pos) {
+      var isSmall = window.innerWidth <= 960;
+      var radius = isSmall ? 124 : 152;
+      var arcDepth = isSmall ? 46 : 74;
+      var nearestIdx = ((Math.round(pos) % orbCount) + orbCount) % orbCount;
+
+      toolOrbs.forEach(function (orb, idx) {
+        var d = idx - pos;
+        while (d > orbCount / 2) d -= orbCount;
+        while (d < -orbCount / 2) d += orbCount;
+
+        var absD = Math.abs(d);
+        var angle = d * 0.56;
+        var y = Math.sin(angle) * radius;
+        var x = (1 - Math.cos(angle)) * arcDepth;
+        var scale = Math.max(0.54, 1.16 - absD * 0.25);
+        var opacity = absD > 2.25 ? 0 : Math.max(0, 1 - absD * 0.42);
+        var zIndex = 20 - Math.round(absD * 3);
+
+        orb.style.transform = "translate3d(" + x.toFixed(1) + "px, " + y.toFixed(1) + "px, 0) scale(" + scale.toFixed(3) + ")";
+        orb.style.opacity = opacity.toFixed(3);
+        orb.style.zIndex = String(zIndex);
+        orb.style.pointerEvents = opacity > 0.15 ? "auto" : "none";
+
+        if (idx === nearestIdx) {
+          orb.classList.add("is-active");
+        } else {
+          orb.classList.remove("is-active");
+        }
+      });
+
+      var activeOrb = toolOrbs[nearestIdx];
+      if (activeOrb && activeNameEl && activeCountEl) {
+        activeNameEl.textContent = activeOrb.getAttribute("data-tool-name") || "";
+        activeCountEl.textContent = "0" + (nearestIdx + 1) + " / 0" + orbCount;
+      }
+    }
+
+    renderWheel(0);
+    window.addEventListener("resize", function () {
+      renderWheel(wheelState.pos);
+    }, { passive: true });
+
+    if (!prefersReduced && window.gsap && window.ScrollTrigger) {
+      window.gsap.to(wheelState, {
+        pos: orbCount - 1,
+        ease: "none",
+        scrollTrigger: {
+          trigger: "#works-with",
+          start: "top 82%",
+          end: "bottom 18%",
+          scrub: 0.25,
+          onUpdate: function () {
+            renderWheel(wheelState.pos);
+          }
+        }
+      });
+    }
+
+    toolOrbs.forEach(function (orb, idx) {
+      orb.addEventListener("click", function () {
+        if (window.gsap && !prefersReduced) {
+          window.gsap.to(wheelState, {
+            pos: idx,
+            duration: 0.45,
+            ease: "power2.out",
+            onUpdate: function () {
+              renderWheel(wheelState.pos);
+            }
+          });
+        } else {
+          wheelState.pos = idx;
+          renderWheel(idx);
+        }
+      });
+    });
+  }
 })();

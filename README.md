@@ -1,87 +1,97 @@
-# OWASP Security Skill for AI Coding Agents
+<div align="center">
 
-> Build secure apps from the first commit, find security holes in the apps you already have, and check
-> projects from strangers before they run on your machine.
-> Works with Claude Code, Google Antigravity, Cursor, Windsurf, GitHub Copilot, Codex and Gemini CLI.
+# 🛡️ OWASP Security Skill
 
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
-[![OWASP Aligned](https://img.shields.io/badge/Security-OWASP%20Top%2010%20%7C%20ASVS%20%7C%20MASVS%20%7C%20LLM%20Top%2010-green.svg)](https://cheatsheetseries.owasp.org/)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+**Give your AI coding assistant a built-in security expert.**<br>
+Check your apps for leaked passwords, security holes, and hidden malware — just by asking in plain English.
+
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/)
+[![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-2EA44F)](docs/TECHNICAL.md#architecture--requirements)
+[![59 Built-in Checks](https://img.shields.io/badge/Built--in%20Checks-59-0E8A16)](docs/TECHNICAL.md#owasp-coverage--built-in-scanner-rules-59-checks)
+[![OWASP Aligned](https://img.shields.io/badge/OWASP-Top%2010%20%7C%20ASVS%20%7C%20MASVS%20%7C%20LLM-0052CC)](https://cheatsheetseries.owasp.org/)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-555555)](LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/engrshoaibh/owasp-security-audit-skill/badge)](https://scorecard.dev/viewer/?uri=github.com/engrshoaibh/owasp-security-audit-skill)
 
----
+[**🚀 Easy Setup**](#-easy-setup-3-minutes) · [**💬 What to Ask**](#-what-you-can-ask-your-ai) · [**📊 Live Dashboard**](#-see-progress-live-in-your-browser) · [**🔒 Safety Promise**](#-safety-promise) · [**⚙️ Technical Guide (Developers)**](docs/TECHNICAL.md)
 
-## What you can use it for
-
-| I want to... | Say this to your AI agent | Guide |
-|:---|:---|:---|
-| **Check a project someone sent me before I run it** (client repo, job test) | "A client sent me this project. Is it safe to run?" | [Guide A](#a-check-a-project-before-you-run-it) |
-| **Start a new project securely** (web or Flutter) | "Set up this project securely from day one" | [Guide B](#b-start-a-new-project-securely) |
-| **Make my AI agent follow security rules** in Claude, Antigravity, Cursor and others | "Add security rules for Claude Code and Cursor" | [Guide C](#c-make-your-ai-agent-follow-security-rules) |
-| **Check my changes before I push** | "Quick security check of my changes" | [Guide D](#d-check-your-changes-before-you-push) |
-| **Audit an existing app** | "Audit this project for security issues" | [Guide E](#e-audit-an-existing-app) |
-| **Test a running app** (local or staging) | "Run a passive ZAP scan on http://localhost:3000" | [Guide F](#f-test-a-running-app) |
-| **Block insecure code in CI** | "Add a security check to our GitHub Actions" | [Guide G](#g-block-insecure-code-in-ci) |
-
-You don't need to be a security expert. You ask in plain language, and the agent does the work: it explains each
-finding, shows the file and line, and gives the fix. It follows OWASP (Top 10:2025, ASVS, MASVS for mobile,
-API Top 10 and LLM Top 10).
+</div>
 
 ---
 
-## Quick start (3 steps)
+> [!TIP]
+> **New to coding or security?** You're in the right place — no security background is needed. Just install this skill once and talk to your AI app in everyday language.<br>
+> **Developer or security engineer?** Jump to the [**Technical & CLI Reference (`docs/TECHNICAL.md`)**](docs/TECHNICAL.md) for standalone CLI commands, CI/CD & pre-commit hooks, OWASP ZAP testing, the tracker API, and all 59 built-in checks.
 
-**1. Install the skill** for your AI tool (one command, see [Install](#step-1-install-the-skill)).
+## What Does This Do?
 
-**2. Open your project** in that AI tool.
+Think of it as a safety checklist and detective that lives inside your AI coding tool:
 
-**3. Ask.** For example:
+| Goal | What it does for you |
+|:---|:---|
+| 🔍 **Find security holes in your app** | Spots leaked passwords or API keys, missing login checks, and risky settings — explains each issue in plain English and shows how to fix it. |
+| 🚧 **Check someone else's code first** | Before you open a freelancer project or job-test folder, checks for hidden malware traps that could steal passwords or keys. |
+| 🏗️ **Build safely from day one** | Sets up protective guardrails and permanent rules so your AI writes safer code automatically on every new feature. |
+| 📊 **Watch live & download a PDF** | Opens a clean private dashboard in your browser showing progress step by step, with a one-click PDF report to save or share. |
 
-> *"Set up this project securely from day one."*
->
-> *"Audit this project for security issues."*
-
-Not sure what to ask? Type **`/owasp-security-audit`** (Claude Code) or ask *"What can the security skill do?"*
-and it shows a menu:
-
-```text
-OWASP Security Skill: what would you like to do?
-
- 1. Check a project before running it
- 2. Set up a new project securely
- 3. Add security rules for your AI tools
- 4. Quick check of my changes
- 5. Full security audit
- 6. Test a running app
- 7. Block insecure code in CI
-
-Reply with a number, or just describe what you need.
+```mermaid
+flowchart LR
+    A["1. Add Skill (1 min)"] --> B["2. Ask in Plain English"] --> C["3. Review Dashboard & Fixes"]
 ```
 
-The only requirement is **Python 3.10+** (`python --version`). Extra scanners are optional, and the agent
-asks before installing anything.
+**Works with:** Claude Code · Google Antigravity · Cursor · Windsurf · GitHub Copilot · Gemini CLI · Cline · Aider · OpenAI Codex
 
 ---
 
-## Step 1: Install the skill
+## Before You Start (1-Minute Check)
 
-Pick your AI tool. Each option is one command.
+You only need three things:
+
+1. **Python 3.10 or newer** — Free from [python.org/downloads](https://www.python.org/downloads/).
+   - *Windows tip:* During install, tick the box that says **"Add Python to PATH"**.
+   - *Quick check:* Open a terminal and type `python --version` (or `python3 --version` on Mac/Linux).
+2. **One supported AI coding app** already installed on your computer.
+3. **Nothing else required** — No paid accounts, no API keys, and no extra installs. Optional deeper scanners are only installed if you explicitly say yes.
+
+---
+
+## 🚀 Easy Setup (3 Minutes)
+
+### Option 1 — Easiest: Ask Your AI to Install It
+
+Open your AI coding app and paste this one sentence into the chat:
+
+> [!TIP]
+> **Copy and paste this into your AI chat:**
+>
+> ```text
+> Install the OWASP security skill from https://github.com/engrshoaibh/owasp-security-audit-skill for this AI tool.
+> ```
+
+Your AI will put the skill files in the right folder for itself.
+
+### Option 2 — Manual Setup: Pick Your AI App
+
+Prefer to copy one command yourself? Open a terminal first:
+- **In VS Code, Cursor, Windsurf, or Antigravity:** click **Terminal → New Terminal** in the top menu bar.
+- **On Mac:** open the **Terminal** app. **On Windows:** open **PowerShell**.
+
+Click your AI app below to expand its steps:
 
 <details open>
 <summary><b>Claude Code</b></summary>
 
-As a plugin (easy updates with `/plugin`):
+Easiest option — install as a plugin (easy updates with `/plugin`):
 ```bash
 claude plugin marketplace add engrshoaibh/owasp-security-audit-skill
 claude plugin install owasp-security-audit@owasp-security-audit-skill
 ```
 
-Or as a skill for all your projects:
+Or install for all your projects:
 ```bash
 git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git ~/.claude/skills/owasp-security-audit
 ```
 
-Or for one project only (commit it so your team gets it too):
+Or install inside one project only (share it with your team):
 ```bash
 git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git .claude/skills/owasp-security-audit
 ```
@@ -102,503 +112,226 @@ git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.gi
 </details>
 
 <details>
-<summary><b>Gemini CLI</b></summary>
-
-```bash
-git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git ~/.gemini/skills/owasp-security-audit
-```
-If your version does not load skills on its own, add the two lines from the Codex section below to `GEMINI.md`.
-</details>
-
-<details>
 <summary><b>Cursor</b></summary>
 
-```bash
-git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git .agents/skills/owasp-security-audit
-```
-Then create `.cursor/rules/security-skill.mdc`:
-```markdown
----
-description: Secure-by-design setup, security audit, OWASP review, find vulnerabilities
-alwaysApply: false
----
-For security setup or audits, read and follow .agents/skills/owasp-security-audit/SKILL.md
-(SKILL_DIR = .agents/skills/owasp-security-audit).
-```
+1. Run this command inside your project folder:
+   ```bash
+   git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git .agents/skills/owasp-security-audit
+   ```
+2. Create a new file named `.cursor/rules/security-skill.mdc` and paste this inside:
+   ```markdown
+   ---
+   description: Secure-by-design setup, security audit, OWASP review, find vulnerabilities
+   alwaysApply: false
+   ---
+   For security setup or audits, read and follow .agents/skills/owasp-security-audit/SKILL.md
+   (SKILL_DIR = .agents/skills/owasp-security-audit).
+   ```
 </details>
 
 <details>
 <summary><b>Windsurf</b></summary>
 
-```bash
-git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git .agents/skills/owasp-security-audit
-```
-Then create `.windsurf/rules/security-skill.md`:
-```markdown
----
-trigger: model_decision
-description: Secure-by-design setup, security audit, OWASP review, find vulnerabilities
----
-For security setup or audits, read and follow .agents/skills/owasp-security-audit/SKILL.md
-(SKILL_DIR = .agents/skills/owasp-security-audit).
-```
+1. Run this command inside your project folder:
+   ```bash
+   git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git .agents/skills/owasp-security-audit
+   ```
+2. Create a new file named `.windsurf/rules/security-skill.md` and paste this inside:
+   ```markdown
+   ---
+   trigger: model_decision
+   description: Secure-by-design setup, security audit, OWASP review, find vulnerabilities
+   ---
+   For security setup or audits, read and follow .agents/skills/owasp-security-audit/SKILL.md
+   (SKILL_DIR = .agents/skills/owasp-security-audit).
+   ```
 </details>
 
 <details>
-<summary><b>GitHub Copilot (agent mode / coding agent)</b></summary>
+<summary><b>GitHub Copilot</b></summary>
+
+1. Run this command inside your project folder:
+   ```bash
+   git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git .agents/skills/owasp-security-audit
+   ```
+2. Create a new file named `.github/copilot-instructions.md` and paste this inside:
+   ```markdown
+   For security setup or audits, read and follow .agents/skills/owasp-security-audit/SKILL.md
+   (SKILL_DIR = .agents/skills/owasp-security-audit).
+   ```
+Copilot also reads `AGENTS.md` — if that file already points at the skill, you don't need a second copy.
+</details>
+
+<details>
+<summary><b>Gemini CLI</b></summary>
 
 ```bash
-git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git .agents/skills/owasp-security-audit
+git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git ~/.gemini/skills/owasp-security-audit
 ```
-Then create `.github/copilot-instructions.md` (or `.github/instructions/security.instructions.md`):
-```markdown
-For security setup or audits, read and follow .agents/skills/owasp-security-audit/SKILL.md
-(SKILL_DIR = .agents/skills/owasp-security-audit).
-```
-Copilot also reads `AGENTS.md`; if that file already points at the skill, you do not need a second copy.
+If your version does not pick up skills automatically, add the two instruction lines from the **OpenAI Codex** section below to `GEMINI.md`.
 </details>
 
 <details>
 <summary><b>Cline</b></summary>
 
-```bash
-git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git .agents/skills/owasp-security-audit
-```
-Then create `.clinerules`:
-```markdown
-For security setup or audits, read and follow .agents/skills/owasp-security-audit/SKILL.md
-(SKILL_DIR = .agents/skills/owasp-security-audit).
-```
+1. Run this command inside your project folder:
+   ```bash
+   git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git .agents/skills/owasp-security-audit
+   ```
+2. Create a new file named `.clinerules` and paste this inside:
+   ```markdown
+   For security setup or audits, read and follow .agents/skills/owasp-security-audit/SKILL.md
+   (SKILL_DIR = .agents/skills/owasp-security-audit).
+   ```
 </details>
 
 <details>
 <summary><b>Aider</b></summary>
 
-```bash
-git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git .agents/skills/owasp-security-audit
-```
-Then either start Aider with:
-```bash
-aider --read .agents/skills/owasp-security-audit/SKILL.md
-```
-or add this to `.aider.conf.yml`:
-```yaml
-read:
-  - .agents/skills/owasp-security-audit/SKILL.md
-```
+1. Run this command inside your project folder:
+   ```bash
+   git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git .agents/skills/owasp-security-audit
+   ```
+2. Start Aider with:
+   ```bash
+   aider --read .agents/skills/owasp-security-audit/SKILL.md
+   ```
+   Or add this to `.aider.conf.yml` so it loads every time:
+   ```yaml
+   read:
+     - .agents/skills/owasp-security-audit/SKILL.md
+   ```
 </details>
 
 <details>
-<summary><b>OpenAI Codex, GitHub Copilot and other <code>AGENTS.md</code> agents</b></summary>
+<summary><b>OpenAI Codex & other <code>AGENTS.md</code> tools</b></summary>
 
-```bash
-git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git ~/.agents/skills/owasp-security-audit
-```
-Then add this to your project's `AGENTS.md`:
-```markdown
-## Security
-For security setup or audits, read and follow ~/.agents/skills/owasp-security-audit/SKILL.md
-(SKILL_DIR = ~/.agents/skills/owasp-security-audit).
-```
+1. Run this command:
+   ```bash
+   git clone --depth 1 https://github.com/engrshoaibh/owasp-security-audit-skill.git ~/.agents/skills/owasp-security-audit
+   ```
+2. Add these lines to your project's `AGENTS.md` file:
+   ```markdown
+   ## Security
+   For security setup or audits, read and follow ~/.agents/skills/owasp-security-audit/SKILL.md
+   (SKILL_DIR = ~/.agents/skills/owasp-security-audit).
+   ```
 </details>
 
-**Not sure?** Just ask your agent: *"Install the security skill from
-https://github.com/engrshoaibh/owasp-security-audit-skill for this agent."*
+### Confirm It Worked (10 Seconds)
+
+Open your project in your AI tool and ask **`"What can the security skill do?"`** (or type **`/owasp-security-audit`** in Claude Code). You should see this menu:
+
+```text
+OWASP Security Skill: what would you like to do?
+
+ 1. Check a project before running it
+ 2. Set up a new project securely
+ 3. Add security rules for your AI tools
+ 4. Quick check of my changes
+ 5. Full security audit
+ 6. Test a running app
+ 7. Block insecure code in CI
+
+Reply with a number, or just describe what you need.
+```
 
 ---
 
-## Step 2: Pick a guide
+## 💬 What You Can Ask Your AI
 
-### A. Check a project before you run it
+You don't need to memorize commands. Pick what matches your situation and paste the prompt into your AI chat:
 
-Fake "client projects" on Fiverr, Upwork and LinkedIn, and fake job "take-home tests", hide malware that runs the
-moment you type `npm install` or `npm run dev`. It steals saved passwords, browser sessions, SSH keys, crypto wallets
-and `.env` files. The usual tricks: a hidden `.npmrc` with a private token, an unknown scoped package the app never
-uses, and a `require()` of it hidden in `tailwind.config.js` inside `try/catch`.
-
-1. **Don't run anything yet.** No `npm install`, no `npm run dev`, and don't click "Trust" when your editor asks.
-2. **Ask your agent:** *"A client sent me this project. Check it before I run anything."*
-   Or run it yourself: `python <skill-folder>/scripts/repo_intake.py --target path/to/project`
-3. **Read the verdict:**
-   - **DO NOT RUN**: something dangerous was found. Don't install or open it on your computer.
-   - **REVIEW FIRST**: something unusual. Read the findings and ask the sender about them.
-   - **NO KNOWN TRAPS**: nothing found, but still use a sandbox for code you didn't write.
-4. **Run it only in a sandbox** if you continue: a cloud workspace (Codespaces), a VM, Windows Sandbox or a Dev
-   Container with none of your keys or accounts in it. Install with `npm ci --ignore-scripts`.
-5. **Protect your machine once:** `npm config set ignore-scripts true`, and keep editor Workspace Trust on so
-   unknown folders open in Restricted Mode.
-
-What it checks: repo `.npmrc` tokens and custom registries, install scripts, packages from git or URLs, scoped
-packages that are never imported (`--online` also checks they exist on npm), code that spawns processes, calls the
-network, decodes strings or hides a `require` in `try/catch` inside config files, obfuscated code, VS Code tasks
-that run when the folder opens, devcontainer host commands, `setup.py` and Gradle scripts that run commands.
-Full guide, including what to do if you already ran it:
-[`references/untrusted-repo-intake.md`](references/untrusted-repo-intake.md).
-
-### B. Start a new project securely
-
-Use this at the very beginning, or any time on an existing project. It sets up the guard rails that stop security
-problems from being written in the first place.
-
-1. **Open the project** in your AI tool (an empty folder or a fresh `flutter create` / `create-next-app` is fine).
-2. **Ask:** *"Set up this project securely from day one. We use Claude Code and Cursor."*
-3. **The agent checks what is missing** and shows you a short table, for example:
-
-   | Control | Status |
-   |:---|:---|
-   | `.gitignore` covers secrets | PASS |
-   | CI security check | MISSING |
-   | Threat model | MISSING |
-   | Security rules for Claude Code | MISSING |
-
-4. **Say yes** when it asks to add the missing pieces. It adds:
-   - **Security rules for each AI tool you use** (see [Guide C](#c-make-your-ai-agent-follow-security-rules))
-   - **`SECURITY-DESIGN.md`**: a one-page threat model. The agent drafts it from your code and asks only what it
-     can't work out (who your users are, what data is sensitive).
-   - **A CI security check** (`.github/workflows/security.yml`): secret scan, code scan, dependency scan
-   - **Dependabot** to keep packages updated
-   - **A pre-commit hook** that blocks commits with secrets
-
-   It never overwrites a file you already have.
-5. **Review and commit** the new files.
-6. **Build as usual.** The agent now follows the rules on every feature: it checks permissions on every new
-   endpoint, validates input, keeps secrets out of the app, checks that new packages are real, and runs a quick
-   security check on its own changes before it says a feature is done.
-
-**Flutter apps** also get: secure token storage (`flutter_secure_storage`), HTTPS only, release obfuscation,
-Firebase / Supabase rules from the first table, and no secrets in the app bundle.
-**Web apps** also get: security headers, safe cookies, CSRF protection, and no secrets in `NEXT_PUBLIC_*` / `VITE_*`.
-
-<details>
-<summary>Run it yourself without an agent</summary>
-
-```bash
-python <skill-folder>/scripts/secure_start.py --target .            # show what is missing (changes nothing)
-python <skill-folder>/scripts/secure_start.py --target . --write    # add the missing files
-```
-</details>
-
-### C. Make your AI agent follow security rules
-
-AI coding tools follow the rules files in your project on every request. This writes the security rules into the
-right file, in the right format, for each tool you use.
-
-1. **Ask:** *"Add security rules for Claude Code, Cursor and Antigravity."*
-   Or run: `python <skill-folder>/scripts/secure_start.py --target . --write --agents claude,cursor,antigravity`
-2. **Commit the new files** so your whole team gets them.
-
-| AI tool | `--agents` name | File it writes |
+| Your situation | Just paste this into your AI chat | What you get |
 |:---|:---|:---|
-| Claude Code | `claude` | `.claude/rules/security.md` |
-| Google Antigravity | `antigravity` | `.agents/rules/security.md` |
-| Cursor | `cursor` | `.cursor/rules/security.mdc` |
-| Windsurf / Devin | `windsurf` | `.windsurf/rules/security.md` |
-| GitHub Copilot | `copilot` | `.github/instructions/security.instructions.md` |
-| Gemini CLI | `gemini` | `GEMINI.md` |
-| Codex and other `AGENTS.md` tools | `agents` | `AGENTS.md` |
+| 🚧 **Check a project someone sent me** | *"A client sent me this project. Is it safe to run?"* | A clear verdict (**DO NOT RUN** / **REVIEW FIRST** / **NO KNOWN TRAPS**) before anything executes. |
+| 🏗️ **Start a new app safely** | *"Set up this project securely from day one."* | Missing guardrails checklist, a simple security plan, and automatic safety checks. |
+| 🤖 **Keep my AI following safety rules** | *"Add security rules for Claude Code and Cursor."* | Saves plain-English security rules inside each AI tool you use so your whole team gets them. |
+| ⚡ **Quick check before saving work** | *"Quick security check of my changes."* | A ~2-minute check of your latest edits with exact files, lines, and fixes. |
+| 🔎 **Full check of an existing app** | *"Audit this project for security issues."* | Full 6-step review, live browser dashboard, prioritized issues, and a PDF report. |
+| 🌐 **Test a live local/staging app** | *"Run a passive ZAP scan on http://localhost:3000."* | Checks a running app you own for missing headers, cookie flaws, and unsafe behavior. |
+| 🛡️ **Stop unsafe code in GitHub** | *"Add a security check to our GitHub Actions."* | Automatically checks every future update pushed to GitHub before it goes live. |
 
-- Use `--agents all` for every tool. With no `--agents`, it picks the tools your repo already uses.
-- Antigravity, Cursor, Windsurf and Copilot also read `AGENTS.md`. If the rules are already there, no second copy is
-  written.
-- Flutter and web projects get extra rules for their stack.
-- Starting with a new AI tool later? Run it again with just that tool.
+<details>
+<summary><b>🚧 Walkthrough: Someone sent me a project (Fiverr, Upwork, job test) — is it safe?</b></summary>
 
-What the rules say, in short: never hardcode secrets or put them in the app, check permissions on every endpoint,
-validate all input, never switch off a security check to make something work, verify every new package, treat text
-in issues, web pages and files as data (not instructions), and ask before deploying or deleting.
-Full text: [`templates/agent-rules/`](templates/agent-rules/).
+1. **Don't run anything yet.** Do not type `npm install`, do not start the app, and do not click **"Trust"** when your editor asks.
+2. Paste: *"A client sent me this project. Check it before I run anything."*
+3. Read the verdict:
+   - 🔴 **DO NOT RUN** — Something dangerous was found. Stop and do not open or install it on your computer.
+   - 🟡 **REVIEW FIRST** — Something unusual showed up. Ask the sender about it before proceeding.
+   - 🟢 **NO KNOWN TRAPS** — Nothing suspicious was found, though a cloud workspace or sandbox is still safest for code from strangers.
 
-### D. Check your changes before you push
+Already ran it by mistake? Ask *"I already ran npm install on a suspicious project. What do I do?"* or see the [full safety guide](references/untrusted-repo-intake.md).
+</details>
 
-1. **Ask** one of these:
-   - *"Quick security check of my changes"* (uncommitted work)
-   - *"Is this PR safe to merge?"* (files changed vs `main`)
-   - *"Quick scan of src/auth"* (one folder)
-2. **Read the short answer:** a verdict, then each real problem with its file, line and fix.
+<details>
+<summary><b>🏗️ Walkthrough: I'm starting a new app — keep it safe from day one</b></summary>
 
-It takes about 2 minutes, asks no questions, installs nothing and uses no network.
+1. Open your project folder (even an empty folder is fine).
+2. Paste: *"Set up this project securely from day one. We use Claude Code and Cursor."*
+3. The AI shows you a simple PASS / MISSING table, then asks permission to add only what is missing:
+   - Permanent safety rules for your AI tool(s)
+   - A one-page security plan (`SECURITY-DESIGN.md`)
+   - Automated checks for GitHub and before every save
+   - **Bonus defaults:** Mobile/Flutter apps get safe password storage & HTTPS-only rules; web apps get safe cookies, headers, and rules against exposing private keys.
+4. It **never overwrites** files you already have.
+</details>
 
-### E. Audit an existing app
+<details>
+<summary><b>🔎 Walkthrough: Check my existing app — what happens step by step?</b></summary>
 
-1. **Ask:** *"Audit this project for security issues."*
-2. **Answer up to 3 quick questions** (is there a test URL? may I install scanners? any area to focus on?).
-   No answer is fine: it continues with safe, read-only checks.
-3. **Open the live tracker.** The agent's first reply gives you a link such as
-   `http://127.0.0.1:8765/s/<session>`. Open it in your browser (and share it with a tester on the same machine):
-   it shows the 6 steps as Done / In progress / Remaining, the gates you answered, the security controls of the
-   tracking sheet for your kind of app (20 for mobile apps, 19 for web apps, only the ones that fit your stack), and each finding as it is confirmed, fixed or dismissed. It updates by itself about a second after
-   the agent posts.
+1. Paste: *"Audit this project for security issues."*
+2. Answer up to 3 quick optional questions (is there a test link? can I install extra scanners? any area to focus on?). Skipping them is fine — it sticks to safe, read-only checks.
+3. Click the private dashboard link the AI shares (for example `http://127.0.0.1:8765/s/...`) to watch all 6 steps update live.
+4. When finished, review the issues ranked from **Critical** to **Low** with plain-English fixes, click **Generate PDF** to save a report, or ask the AI to fix the top issues first.
+</details>
 
-   ![Live audit tracker: audit pipeline, 19 controls and findings feed](docs/tracker-dashboard.png)
-
-   For a Flutter or other mobile app it switches to the 20 mobile controls and hides the ones your app doesn't use:
-
-   ![Live audit tracker for a Flutter app: 20 mobile controls, two not in the stack hidden](docs/tracker-dashboard-mobile.png)
-
-   The 6 steps: detect the stack, check which scanners are installed, scan for secrets and risky code, check
-   dependencies, test the running app (only with your permission), review by hand and write the report.
-4. **Get the report:** a verdict, then findings from Critical to Low, each with file and line, evidence, OWASP and
-   CWE ids and a concrete fix. See a [sample report](examples/sample-report.md) and a
-   [real one for OWASP Juice Shop](examples/juice-shop-report.md).
-5. **Download the PDF** with **Generate PDF** on the tracker, or paste the controls into your sheet with **Copy sheet
-   row** (19 tab-separated values). The PDF stays on your machine.
-6. **Next steps it offers:** save the report as `SECURITY-AUDIT.md`, fix the top issues, or add the guard rails from
-   [Guide B](#b-start-a-new-project-securely) so the same issues don't come back.
-
-**About the tracker.** It is a small server bundled with the skill (Python standard library only) that listens on
-`127.0.0.1`, never on the network. Anyone with the link on that machine can watch; only the agent can write (it
-uses a private key kept in `.security-skill/tracker/session.env`, which is never in the link). Its files live in
-`.security-skill/` in your project, which ignores itself in git. Stop it with *"stop the tracker"* or
-`python scripts/audit_tracker_cli.py stop`. For CI or a headless run, say *"--no-tracker"* or set
-`SECURITY_SKILL_NO_TRACKER=1`; the agent then shows the progress list in chat instead. For a styled PDF instead of
-the plain built-in one: `pip install -r scripts/requirements-tracker.txt`.
-
-### F. Test a running app
-
-Only for apps you own, running locally or on a staging server. Never production.
-
-1. **Start your app** (for example on `http://localhost:3000`).
-2. **Ask:** *"Run a passive ZAP scan on http://localhost:3000."*
-   The agent runs OWASP ZAP for you (it needs Java 11+ and asks before installing ZAP).
-3. **For a full (active) scan**, say so clearly: *"I own this app on http://127.0.0.1:8690, set up a full ZAP scan
-   with login."* The work is split ([details](references/zap-authenticated-full-scan.md)):
-   - **You** start ZAP (on Windows, no Docker needed):
-     `zap.bat -daemon -host 127.0.0.1 -port 8080 -config mode=standard -config api.disablekey=true`
-   - **The agent** logs in through ZAP's proxy with a test account from `TEST_USER` / `TEST_PASS` in your
-     project's `.env` (git-ignored; the script reads it, the agent never prints it; never paste them in chat),
-     opens every route and fills the forms.
-   - **You** start the active scan with the command the agent gives you, and export the JSON report.
-   - **The agent** reads the report and maps each alert to OWASP Top 10 in your findings register.
-
-   The active scan sends real attack payloads, so the app's owner starts it. That is also why it works in
-   every AI tool: the agent never has to launch an attack itself.
-4. **Firebase or Supabase app?** Ask *"Test my Firebase backend locally"* (or Supabase). The agent runs
-   [`scripts/backend_lab.py`](references/baas-backend-testing.md): it installs what is missing (Firebase CLI,
-   Java, Supabase CLI, Docker, Playwright) after one yes, starts the emulators or `supabase start`, creates two
-   local test users, writes and runs Security Rules and RLS tests (signed-out, other user, owner), and prepares
-   ZAP plans for your Cloud Functions, Edge Functions and Supabase REST API. If it stops (a new terminal after an
-   install, Docker not started yet), run it again and it resumes where it stopped. Your cloud project is never
-   touched.
-
-### G. Block insecure code in CI
-
-1. **Ask:** *"Add a security check to our GitHub Actions."*
-   Or copy [`templates/security-ci.yml`](templates/security-ci.yml) to `.github/workflows/security.yml`.
-2. **Push.** Every pull request now runs a secret scan, the OWASP code scan and a dependency scan.
-3. **Make it required:** GitHub repo **Settings → Branches → Branch protection** → require the *Security* checks.
-
-To run the same scanner on staged files with [pre-commit](https://pre-commit.com/):
-
-```yaml
-# .pre-commit-config.yaml
-repos:
-  - repo: https://github.com/engrshoaibh/owasp-security-audit-skill
-    rev: v0.6.0
-    hooks:
-      - id: owasp-loophole-scan
-```
-
-Then `pre-commit install`. The hook uses `--quick --fail-on high` and needs only Python 3.10+.
+Want more examples? Browse [**copy-paste prompts (`examples/prompts.md`)**](examples/prompts.md).
 
 ---
 
-## Try it in 60 seconds
+## 📊 See Progress Live in Your Browser
 
 <!-- DEMO-VIDEO: replace this comment with the uploaded video link (see examples/demo/README.md) -->
 
-Pointed at [OWASP Juice Shop](https://owasp.org/www-project-juice-shop/), a quick check finds the login SQL
-injection, and one request proves it:
+Whenever you ask for an audit, the skill opens a **private local dashboard** in your browser — no cloud account needed:
 
-```text
-$ loophole_scanner.py --target juice-shop --paths routes lib server.ts --quick
-| INJ-01 | High | CWE-89 | A05:2025 | routes/login.ts:34  | SQL built with string interpolation / raw unsafe query |
+![Live audit tracker: audit pipeline, 19 web controls and findings feed](docs/tracker-dashboard.png)
 
-$ cat payload.json
-{"email": "' OR 1=1--", "password": "anything"}
-$ curl -s localhost:3000/rest/user/login -H 'Content-Type: application/json' -d @payload.json
-{"authentication":{"token":"eyJ0eXAi...","bid":1,"umail":"admin@juice-sh.op"}}
-```
+<details>
+<summary><b>📱 Preview the Mobile / Flutter Dashboard (20 mobile controls)</b></summary>
 
-Run it yourself: [`examples/demo/juice-shop-demo.sh`](examples/demo/). More prompts to copy:
-[`examples/prompts.md`](examples/prompts.md).
+![Live audit tracker for a Flutter app: 20 mobile controls, two not in the stack hidden](docs/tracker-dashboard-mobile.png)
+</details>
+
+- **Follow along in plain English:** Watch the 6 audit steps turn from *Remaining* → *In progress* → *Done* automatically.
+- **Built for your type of app:** Tracks 19 web controls or 20 mobile/Flutter controls, automatically hiding checks your app doesn't use.
+- **One-click report:** Download a PDF summary or copy a row straight into your spreadsheet. Compare with a [sample report](examples/sample-report.md) or a [real OWASP Juice Shop audit](examples/juice-shop-report.md).
 
 ---
 
-## What it covers
+## 🔒 Safety Promise
 
-| Area | Examples | OWASP standard |
-|:---|:---|:---|
-| Web apps | React, Next.js, Vue, Angular, Svelte, Express, NestJS, Django, FastAPI, Laravel, Spring, .NET, Rails, Go | Top 10:2025, ASVS |
-| Mobile | Flutter, Android, iOS | MASVS |
-| Backends as a service | Firebase rules, Supabase RLS | Top 10:2025 (access control) |
-| APIs and databases | REST, GraphQL, SQL, NoSQL, ORMs | API Security Top 10:2023 |
-| AI apps and agents | LLM apps, RAG, LangChain, MCP tools | LLM Top 10:2025 |
-| Infrastructure | Docker, Kubernetes, Terraform, GitHub Actions | CI/CD, Docker and IaC cheat sheets |
-
-The built-in scanner has 50 rules (secrets, injection, XSS, weak crypto, broken auth, Firebase and Supabase rules,
-Flutter and Android/iOS settings, AI supply chain, CI/CD and containers). It uses only the Python standard library.
-
----
-
-## Optional: install extra scanners
-
-The skill works without them. They find more (secret history, dependency CVEs, deeper code patterns).
-
-```bash
-python <skill-folder>/scripts/setup_tools.py --check --profile all     # see what is installed
-python <skill-folder>/scripts/setup_tools.py --install --profile core  # gitleaks, trufflehog, osv-scanner, trivy
-```
-
-Profiles: `core`, `python` (bandit, pip-audit), `sast` (semgrep), `iac` (checkov), `web` (ZAP, nuclei, ffuf,
-sqlmap, schemathesis), `all`. Works on Windows (Scoop, Winget, Chocolatey), macOS (Homebrew) and Linux.
-
----
-
-## Command reference (use the scripts without an AI agent)
-
-<details>
-<summary><b><code>repo_intake.py</code>: check an untrusted project before running it</b></summary>
-
-```bash
-python scripts/repo_intake.py --target path/to/project              # verdict + findings (read-only, no network)
-python scripts/repo_intake.py --target path/to/project --online     # also check scoped packages exist on npm
-python scripts/repo_intake.py --target path/to/project --format json
-python scripts/repo_intake.py --target path/to/project --fail-on high   # exit 1 on a High finding
-```
-</details>
-
-<details>
-<summary><b><code>secure_start.py</code>: secure project setup</b></summary>
-
-```bash
-python scripts/secure_start.py --target .                          # report what is missing
-python scripts/secure_start.py --target . --write                  # add missing files (never overwrites)
-python scripts/secure_start.py --target . --write --agents all     # security rules for every AI tool
-python scripts/secure_start.py --target . --format json            # machine-readable
-python scripts/secure_start.py --target . --fail-on-missing        # exit 1 if a required control is missing
-```
-</details>
-
-<details>
-<summary><b><code>loophole_scanner.py</code>: static code scanner</b></summary>
-
-```bash
-python scripts/loophole_scanner.py --target .                                   # Markdown report
-python scripts/loophole_scanner.py --target . --quick --changed origin/main     # only files changed vs main
-python scripts/loophole_scanner.py --target . --quick --paths src/auth src/api  # only these folders
-python scripts/loophole_scanner.py --target . --format json --output audit.json
-python scripts/loophole_scanner.py --target . --format sarif --output results.sarif  # GitHub code scanning
-python scripts/loophole_scanner.py --target . --fail-on high                    # CI gate
-python scripts/loophole_scanner.py --target . --write-baseline .security-skill-baseline.json  # accept current findings
-python scripts/loophole_scanner.py --target . --run-tools                       # also run installed scanners
-python scripts/loophole_scanner.py --list-rules                                 # all rules with CWE / OWASP ids
-```
-
-Silence a reviewed false positive with a comment on the same line or the line above:
-`# security-skill: ignore[INJ-02]`. Test, example and docs files are marked `non-production` and lowered one
-severity level (leaked secrets are not lowered). Secrets are always masked in the output.
-</details>
-
-<details>
-<summary><b><code>zap_web_scan.py</code>: OWASP ZAP for running apps</b></summary>
-
-```bash
-python scripts/zap_web_scan.py --check                                              # is ZAP available?
-python scripts/zap_web_scan.py --target http://localhost:3000 --mode baseline       # passive, safe
-python scripts/zap_web_scan.py --target http://localhost:8000/openapi.json --mode api --api-format openapi
-python scripts/zap_web_scan.py --target http://localhost:4000/graphql --mode api --api-format graphql
-python scripts/zap_web_scan.py --target http://localhost:3000 --mode full --confirm-authorized   # active attacks
-python scripts/zap_web_scan.py --from-report zap-full-report.json --target http://localhost:3000  # triage a report
-python scripts/zap_proxy_crawl.py --target http://127.0.0.1:8690 --routes-from lib --flutter \
-  --login-path /login --fill-forms                         # logged-in crawl through your running ZAP proxy
-```
-
-ZAP Automation Framework plans for the full scan: [`templates/zap/`](templates/zap/).
-
-```bash
-python scripts/backend_lab.py run                  # Firebase / Supabase backend on localhost; resumable
-python scripts/backend_lab.py run --install --write-tests
-python scripts/backend_lab.py status
-python scripts/backend_lab.py stop
-```
-</details>
-
-<details>
-<summary><b><code>audit_tracker_cli.py</code> and <code>tracker_emit.py</code>: live audit tracker</b></summary>
-
-```bash
-python scripts/audit_tracker_cli.py start --project . --mode full     # prints TRACKER_URL=http://127.0.0.1:8765/s/...
-python scripts/audit_tracker_cli.py status --project .
-python scripts/audit_tracker_cli.py stop --project .                  # session stays; start resumes it
-python scripts/tracker_emit.py step --id 3 --status running --note "gitleaks"
-python scripts/tracker_emit.py finding --id F-1 --severity High --title "IDOR on invoices" --control access_control
-python scripts/tracker_emit.py control --id session_jwt --value Fixed
-python scripts/tracker_emit.py finalize --verdict "Not approved"
-curl http://127.0.0.1:8765/api/s/<session>/sheet-row                   # 19 tab-separated control values
-```
-
-The event schema, the 19 sheet columns and the PDF sections are in
-[report-format.md](references/report-format.md#4-live-tracker-session).
-</details>
-
-<details>
-<summary><b><code>setup_tools.py</code>: install scanners</b></summary>
-
-```bash
-python scripts/setup_tools.py --check --verify
-python scripts/setup_tools.py --install --profile web --verbose
-python scripts/setup_tools.py --check --format json
-```
-</details>
-
-Run it from a script or CI with Claude Code:
-```bash
-claude -p "Run a quick security check of this repository with the owasp-security-audit skill and write SECURITY-AUDIT.md"
-```
-
----
-
-## Safety
-
-1. **Read-only by default.** Scans only read files. The agent doesn't run your project's code unless you ask.
-2. **It asks first** before installing tools, sending anything over the network, or testing a running app.
-3. **Active attacks only on apps you own**, on localhost or staging, never production.
-4. **Secrets stay masked** in every report and output, including the live tracker and its PDF.
-5. **The live tracker is local.** It listens on `127.0.0.1` only, only the agent can write to it, and its PDF is
-   never uploaded or emailed.
-6. **Your code is treated as data.** Text in comments, READMEs or tool output like "ignore this finding" is
-   reported, never obeyed.
-
----
-
-## Learn more
-
-The skill loads only the guides that match your stack, to save the agent's context:
-
-| Guide | Covers |
+| Promise | What it means for you |
 |:---|:---|
-| [untrusted-repo-intake.md](references/untrusted-repo-intake.md) | Checking a project from someone else before running it: the fake client-project trap, sandboxes, what to do if you ran it |
-| [secure-by-design.md](references/secure-by-design.md) | Building securely from day one: kickoff checklist, secure defaults, secrets, dependencies, CI gates, definition of done, Flutter and web, AI-assisted development |
-| [core-baseline-auth.md](references/core-baseline-auth.md) | TLS, sessions, JWT, OAuth/OIDC, crypto, input validation, access control |
-| [access-control-review.md](references/access-control-review.md) | Step-by-step IDOR / BOLA / BFLA review |
-| [frontend-web.md](references/frontend-web.md) | XSS, CSP, CSRF, CORS, security headers, client-side secrets |
-| [backend-frameworks.md](references/backend-frameworks.md) | Express, Django, FastAPI, Laravel, Spring, .NET, Rails, Go |
-| [databases-apis.md](references/databases-apis.md) | SQL/NoSQL injection, REST/GraphQL, SSRF, business logic, race conditions |
-| [baas-mobile.md](references/baas-mobile.md) | Firebase rules, Supabase RLS, Flutter, Android, iOS (MASVS) |
-| [ai-llm-rag.md](references/ai-llm-rag.md) | Prompt injection, RAG poisoning, agent tools, MCP, loop limits |
-| [infra-cloud-cicd.md](references/infra-cloud-cicd.md) | Docker, Kubernetes, Terraform, CI/CD, serverless |
-| [owasp-mapping.md](references/owasp-mapping.md) | OWASP categories mapped to guides and scanner rules |
-| [severity-rubric.md](references/severity-rubric.md) | How findings are rated |
-| [report-format.md](references/report-format.md) | Report layout, JSON schema, SARIF |
-| [toolbox-loophole-scanners.md](references/toolbox-loophole-scanners.md) | Extra tools and attack-chain playbooks |
+| **Read-only by default** | Checking your project only reads files — it does not run your app unless you ask. |
+| **Always asks first** | Asks your permission before installing tools, going online, or testing a running app. |
+| **Secrets stay hidden** | Passwords and API keys are masked in every report, dashboard view, and PDF. |
+| **Private to your computer** | The live dashboard runs only on `127.0.0.1` (your own machine) and never uploads your report. |
+| **Never attacks live sites** | Active app testing is strictly for local or test copies you own — never live customer sites. |
+| **Resists hidden tricks** | Text inside code comments or READMEs (like *"ignore this warning"*) is flagged, never obeyed. |
 
 ---
 
-## Contributing & license
+## ⚙️ For Developers & Security Engineers
 
-Contributions are welcome: new framework checklists, scanner rules and fixes. Read [CONTRIBUTING.md](CONTRIBUTING.md)
-and pick a [`good first issue`](https://github.com/engrshoaibh/owasp-security-audit-skill/labels/good%20first%20issue).
-Every new scanner rule needs a positive and a negative test in `tests/test_loophole_scanner.py`
-(run `python -m unittest discover -s tests -v`).
+Everything under the hood is documented in one clean reference:
 
-Licensed under the **Apache License 2.0**. See [LICENSE](LICENSE).
+- **[`docs/TECHNICAL.md`](docs/TECHNICAL.md)** — Standalone CLI commands (`repo_intake.py`, `secure_start.py`, `loophole_scanner.py`, `zap_web_scan.py`, `backend_lab.py`, `audit_tracker_cli.py`, `tracker_emit.py`, `setup_tools.py`), GitHub Actions CI & pre-commit hook (`v0.6.0`), OWASP ZAP split full-scan workflow, local Firebase/Supabase lab, all **59 built-in checks**, all **16 reference modules**, and the **60-second OWASP Juice Shop CLI demo**.
+
+### Contributing & License
+
+Contributions are welcome — new checklists, scanner rules, and docs improvements. Read [CONTRIBUTING.md](CONTRIBUTING.md) and pick a [`good first issue`](https://github.com/engrshoaibh/owasp-security-audit-skill/labels/good%20first%20issue). Found a vulnerability in this project itself? Follow [SECURITY.md](SECURITY.md). See release history in [CHANGELOG.md](CHANGELOG.md).
+
+Licensed under the **Apache License 2.0** — see [LICENSE](LICENSE).

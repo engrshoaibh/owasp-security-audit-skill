@@ -54,3 +54,8 @@ Thumbs.db
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Secrets
+.env
+.env.*
+!.env.example

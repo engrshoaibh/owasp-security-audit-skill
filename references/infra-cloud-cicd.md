@@ -40,8 +40,8 @@ Evaluate ONLY the section(s) matching the confirmed infrastructure.
 ## 12D. Infrastructure as Code (IaC) & Cloud [SKIP IF NOT USING]
 - [ ] **12D.1** IaC templates (Terraform/OpenTofu/CloudFormation/Pulumi) are scanned in CI (`Checkov`, `Trivy config`, `TFLint`).
 - [ ] **12D.2** Terraform state files are stored remotely in encrypted, versioned, locked, private storage (never committed to git — `.tfstate` contains plaintext secrets).
-- [ ] **12D.3** Object storage (S3/GCS/Azure Blob) blocks public access by default and enforces encryption at rest + TLS in transit.
-- [ ] **12D.4** Cloud IAM avoids `*` actions/resources; workloads use short-lived IAM roles/OIDC instead of static access keys; security groups avoid `0.0.0.0/0` on DB/SSH/admin ports.
+- [ ] **12D.3** Object storage (S3/GCS/Azure Blob) blocks public access by default and enforces encryption at rest + TLS in transit (scanner `IAC-01`: public S3 ACL in Terraform).
+- [ ] **12D.4** Cloud IAM avoids `*` actions/resources; workloads use short-lived IAM roles/OIDC instead of static access keys; security groups avoid `0.0.0.0/0` on DB/SSH/admin ports (scanner `IAC-02`: Terraform ingress).
 - [ ] **12D.5** Cloud metadata endpoints require IMDSv2 (`http_tokens = "required"`) and restrict container/pod access.
 
 ## 12E. Serverless / FaaS Security [SKIP IF NOT USING]

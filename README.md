@@ -1,6 +1,8 @@
 <div align="center">
 
-# 🛡️ OWASP Security Skill
+<img src="docs/logo.svg" alt="OWASP Security Skill logo" width="76" height="76">
+
+# OWASP Security Skill
 
 **Give your AI coding assistant a built-in security expert.**<br>
 Check your apps for leaked passwords, security holes, and hidden malware — just by asking in plain English.

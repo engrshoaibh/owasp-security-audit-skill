@@ -3,24 +3,6 @@
 
   var REPO_URL = "https://github.com/engrshoaibh/owasp-security-audit-skill";
 
-  var HERO_MODES = {
-    ai: {
-      label: "Paste into your AI chat",
-      code: "Install the OWASP security skill from " + REPO_URL + " for this AI tool.",
-      note: "No terminal needed — your AI downloads and places the skill in the right folder for itself."
-    },
-    claude: {
-      label: "Claude Code plugin CLI",
-      code: "claude plugin marketplace add engrshoaibh/owasp-security-audit-skill\nclaude plugin install owasp-security-audit@owasp-security-audit-skill",
-      note: "Installs once and updates cleanly with /plugin."
-    },
-    clone: {
-      label: "Project-local git clone",
-      code: "git clone --depth 1 " + REPO_URL + ".git .agents/skills/owasp-security-audit",
-      note: "Works across Antigravity, Cursor, Windsurf, Copilot, Cline, and Aider. See Setup below for each tool's rule file."
-    }
-  };
-
   var TOOL_GUIDES = {
     claude: {
       name: "Claude Code",
@@ -190,34 +172,39 @@
     document.body.removeChild(ta);
   }
 
-  // Hero mode toggle
-  var heroTabs = document.querySelectorAll("#hero-mode-tabs .seg-btn");
-  var heroLabel = document.getElementById("hero-code-label");
-  var heroCode = document.getElementById("hero-code-block");
-  var heroNote = document.getElementById("hero-mode-note");
-  var heroCopy = document.getElementById("hero-copy-btn");
+  // Setup Mode Switcher (Ask Your AI vs Manual 9 Tools)
+  var modeBtns = document.querySelectorAll("[data-setup-mode]");
+  var aiView = document.getElementById("setup-ai-view");
+  var manualView = document.getElementById("setup-manual-view");
 
-  heroTabs.forEach(function (btn) {
+  modeBtns.forEach(function (btn) {
     btn.addEventListener("click", function () {
-      var mode = btn.getAttribute("data-mode");
-      var entry = HERO_MODES[mode];
-      if (!entry) return;
-      heroTabs.forEach(function (t) {
-        t.setAttribute("aria-selected", t === btn ? "true" : "false");
+      var mode = btn.getAttribute("data-setup-mode");
+      modeBtns.forEach(function (b) {
+        b.setAttribute("aria-selected", b === btn ? "true" : "false");
       });
-      heroLabel.textContent = entry.label;
-      heroCode.textContent = entry.code;
-      heroNote.textContent = entry.note;
+      if (mode === "manual") {
+        aiView.setAttribute("hidden", "");
+        manualView.removeAttribute("hidden");
+      } else {
+        manualView.setAttribute("hidden", "");
+        aiView.removeAttribute("hidden");
+      }
+      if (window.ScrollTrigger && typeof window.ScrollTrigger.refresh === "function") {
+        window.ScrollTrigger.refresh();
+      }
     });
   });
 
-  if (heroCopy && heroCode) {
-    heroCopy.addEventListener("click", function () {
-      copyText(heroCode.textContent, heroCopy);
+  var aiCopy = document.getElementById("ai-install-copy");
+  var aiText = document.getElementById("ai-install-text");
+  if (aiCopy && aiText) {
+    aiCopy.addEventListener("click", function () {
+      copyText(aiText.textContent, aiCopy);
     });
   }
 
-  // Setup tool tabs
+  // 9-Tool Setup Tabs
   var toolTabs = Array.prototype.slice.call(document.querySelectorAll("#tool-tabs .tool-tab"));
   var setupPanel = document.getElementById("setup-panel");
   var setupName = document.getElementById("setup-tool-name");
@@ -285,14 +272,14 @@
     });
   }
 
-  // Prompt copy buttons
+  // Prompt Copy Buttons
   document.querySelectorAll("[data-prompt]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       copyText(btn.getAttribute("data-prompt"), btn);
     });
   });
 
-  // Dashboard screenshot switcher
+  // Dashboard Screenshot Switcher
   var viewBtns = document.querySelectorAll("[data-view]");
   var dashImg = document.getElementById("dashboard-img");
   var dashCap = document.getElementById("dashboard-caption");
@@ -312,4 +299,110 @@
       dashCap.textContent = entry.caption;
     });
   });
+
+  // Scroll progress hairline (lightweight native fallback)
+  var progressEl = document.getElementById("scroll-progress");
+  function updateProgress() {
+    if (!progressEl) return;
+    var doc = document.documentElement;
+    var max = doc.scrollHeight - doc.clientHeight;
+    var pct = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    progressEl.style.transform = "scaleX(" + pct.toFixed(4) + ")";
+  }
+  window.addEventListener("scroll", updateProgress, { passive: true });
+  updateProgress();
+
+  // Award-winning scroll choreography (Lenis + GSAP ScrollTrigger) with reduced-motion guard
+  var prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!prefersReduced) {
+    if (typeof window.Lenis === "function") {
+      try {
+        var lenis = new window.Lenis({
+          duration: 1.05,
+          easing: function (t) { return Math.min(1, 1.001 - Math.pow(2, -10 * t)); },
+          smoothWheel: true
+        });
+        function raf(time) {
+          lenis.raf(time);
+          window.requestAnimationFrame(raf);
+        }
+        window.requestAnimationFrame(raf);
+        if (window.gsap && window.ScrollTrigger) {
+          lenis.on("scroll", window.ScrollTrigger.update);
+        }
+      } catch (e) {
+        // Native scrolling remains active
+      }
+    }
+
+    if (window.gsap && window.ScrollTrigger) {
+      var gsap = window.gsap;
+      gsap.registerPlugin(window.ScrollTrigger);
+
+      // Hero entrance timeline
+      var heroTl = gsap.timeline({ defaults: { ease: "power3.out" } });
+      heroTl
+        .from(".hero-title-line", { y: 42, opacity: 0, duration: 0.9, stagger: 0.09 })
+        .from("#hero-skill-name", { y: 18, opacity: 0, duration: 0.6 }, "-=0.45")
+        .from("#hero-actions", { y: 16, opacity: 0, duration: 0.55 }, "-=0.4")
+        .from("#hero-visual", { scale: 0.92, opacity: 0, duration: 1.05 }, "-=0.9");
+
+      // Hero scroll-scrubbed parallax & depth
+      gsap.to("#hero-visual", {
+        y: 80,
+        scale: 1.07,
+        rotation: 2.5,
+        ease: "none",
+        scrollTrigger: {
+          trigger: "#top",
+          start: "top top",
+          end: "bottom top",
+          scrub: true
+        }
+      });
+
+      gsap.to("#scroll-cue", {
+        opacity: 0,
+        y: 12,
+        ease: "none",
+        scrollTrigger: {
+          trigger: "#top",
+          start: "top top",
+          end: "22% top",
+          scrub: true
+        }
+      });
+
+      // Scroll-revealed sections & editorial rows
+      gsap.utils.toArray("[data-reveal]").forEach(function (el) {
+        gsap.from(el, {
+          y: 28,
+          opacity: 0,
+          duration: 0.75,
+          ease: "power2.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: el,
+            start: "top 86%",
+            once: true
+          }
+        });
+      });
+
+      // Subtle dashboard frame settle on scroll
+      gsap.from("#dashboard-frame", {
+        y: 40,
+        scale: 0.97,
+        opacity: 0.85,
+        duration: 0.9,
+        ease: "power2.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: "#dashboard-frame",
+          start: "top 88%",
+          once: true
+        }
+      });
+    }
+  }
 })();

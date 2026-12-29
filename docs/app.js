@@ -319,29 +319,9 @@
   }, { passive: true });
   updateProgress();
 
-  // Snappy smooth scrolling (Lenis) + hero left/right emerge & scroll-safe motion
+  // Native scrolling + hero left/right emerge & scroll-safe GPU motion
   var prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!prefersReduced) {
-    if (typeof window.Lenis === "function") {
-      try {
-        var lenis = new window.Lenis({
-          duration: 0.55,
-          wheelMultiplier: 1.1,
-          easing: function (t) { return 1 - Math.pow(1 - t, 3); },
-          smoothWheel: true
-        });
-        function raf(time) {
-          lenis.raf(time);
-          window.requestAnimationFrame(raf);
-        }
-        window.requestAnimationFrame(raf);
-        if (window.gsap && window.ScrollTrigger) {
-          lenis.on("scroll", window.ScrollTrigger.update);
-        }
-      } catch (e) {
-        // Native scrolling remains active
-      }
-    }
 
     // Lightweight IntersectionObserver for section & story reveals
     var revealEls = document.querySelectorAll("[data-reveal]");

@@ -1,0 +1,34 @@
+name: Bug report
+description: Report a bug in a scanner script, live tracker, or skill workflow
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time to report a bug! Please share the details below so we can reproduce and fix it.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug.
+      placeholder: Describe what you ran and what went wrong...
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Exact command, prompt, or file pattern that triggered the issue.
+      placeholder: |
+        1. Ran `python scripts/loophole_scanner.py --target ...`
+        2. Saw error...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python version, and AI tool (if any).
+      placeholder: "e.g., Windows 11, Python 3.12, Claude Code / Cursor"
+    validations:
+      required: false

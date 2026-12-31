@@ -4,6 +4,13 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-31
+
+### Added
+- Scanner rules `TLS-02` (deprecated SSL/TLS protocol versions: SSLv2, SSLv3, TLS 1.0, TLS 1.1), `CRYPTO-04` (hardcoded encryption IVs, nonces, or static KDF salts), and `CRYPTO-05` (weak PBKDF2 key-derivation iterations < 100,000), with unit tests.
+- Signed release pipeline in `.github/workflows/release.yml` generating deterministic `.tar.gz` archives, `SHA256SUMS.txt` checksums, and Sigstore OIDC build provenance attestations (`actions/attest-build-provenance`).
+- `.github/ISSUE_TEMPLATE/bug-report.yml` and explicit feedback/issues link in `README.md`.
+
 ## [0.6.0] - 2026-12-31
 
 ### Added

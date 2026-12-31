@@ -185,6 +185,17 @@ RULES: list[Rule] = [
         "Remove TLS verification bypasses from production code; fix certificate trust (custom CA bundle) instead.",
     ),
     Rule(
+        "TLS-02", "Deprecated SSL/TLS protocol version enabled (SSLv2/SSLv3/TLS 1.0/1.1)", "High", "high", "CWE-326",
+        ("A04:2025", "A02:2025"), "1.1.4 / 11.2.1 TLS",
+        re.compile(
+            r"(?:\bPROTOCOL_(?:SSLv2|SSLv3|TLSv1(?:_1)?)\b"
+            r"|TLSVersion\.(?:SSLv3|TLSv1(?:_1)?)\b"
+            r"|\bssl_protocols\b[^\n;]*\b(?:SSLv[23]|TLSv1(?:\.0|\.1)?)\b"
+            r"|(?:minVersion|maxVersion|sslVersion|tls_version)\s*[:=]\s*['\"](?:SSLv[23]|TLSv1(?:\.[01])?)['\"])"
+        ),
+        "Enforce TLS 1.2 or TLS 1.3 only (e.g. TLSVersion.TLSv1_2 / minVersion: 'TLSv1.2') and disable SSLv2/SSLv3/TLS 1.0/1.1.",
+    ),
+    Rule(
         "JWT-01", "JWT decoded without verification or 'none' algorithm permitted", "Critical", "high", "CWE-347",
         ("A07:2025", "API2:2023"), "2.3.1 JWT Security",
         re.compile(r"(?:algorithms\s*[:=]\s*\[[^\]]*['\"]none['\"]|verify_signature['\"]?\s*:\s*False|jwt\.decode\([^)]*verify\s*=\s*False|jwt\.decode\s*\(\s*[^,)]+\s*\)\s*(?:;|$))"),
@@ -330,6 +341,28 @@ RULES: list[Rule] = [
         ("A04:2025",), "15 Cryptography",
         re.compile(r"(?:\bMODE_ECB\b|AES/ECB|['\"](?:des|des-ede3?|rc4|aes-\d+-ecb)['\"]|\bcrypto\.createCipher\s*\(|\bDES\.new\s*\(|\bARC4\.new\s*\()"),
         "Use an AEAD cipher (AES-GCM or ChaCha20-Poly1305) with a unique random nonce per message.",
+    ),
+    Rule(
+        "CRYPTO-04", "Hardcoded encryption IV, nonce, or static KDF salt", "High", "medium", "CWE-329",
+        ("A04:2025",), "15 Cryptography",
+        re.compile(
+            r"(?:\b(?:createCipheriv|createDecipheriv)\s*\([^,\n]+,[^,\n]+,\s*(?:['\"][^'\"]{8,}['\"]|Buffer\.from\s*\(\s*['\"][^'\"]{8,}['\"])"
+            r"|\bIvParameterSpec\s*\(\s*(?:['\"][^'\"]{8,}['\"]\.getBytes|new\s+byte\s*\[\s*\]\s*\{)"
+            r"|\bAES\.new\s*\([^,\n]+,\s*AES\.MODE_(?:CBC|CFB|OFB|CTR|GCM)\s*,\s*(?:(?:iv|nonce)\s*=\s*)?b?['\"][^'\"]{8,}['\"]"
+            r"|(?<![A-Za-z0-9_])(?:encryption_?iv|cipher_?iv|static_?iv|hardcoded_?salt|kdf_?salt)\s*[:=]\s*b?['\"][^'\"]{8,}['\"])"
+        ),
+        "Generate a fresh random IV/nonce or salt per operation using a CSPRNG (os.urandom, secrets.token_bytes, crypto.randomBytes).",
+    ),
+    Rule(
+        "CRYPTO-05", "Weak key-derivation work factor (PBKDF2 iterations < 100,000)", "Medium", "high", "CWE-916",
+        ("A04:2025", "A07:2025"), "2.4 Password Hashing / 15 Cryptography",
+        re.compile(
+            r"(?:\bpbkdf2_hmac\s*\([^,\n]+,[^,\n]+,[^,\n]+,\s*[1-9]\d{0,4}\b"
+            r"|\bpbkdf2(?:Sync)?\s*\([^,\n]+,[^,\n]+,\s*[1-9]\d{0,4}\b"
+            r"|\bPBKDF2(?:HMAC)?\s*\([^\n]*\biterations\s*[:=]\s*[1-9]\d{0,4}\b"
+            r"|\bPBEKeySpec\s*\([^,\n]+,[^,\n]+,\s*[1-9]\d{0,4}\b)"
+        ),
+        "Use Argon2id or scrypt, or raise PBKDF2-HMAC-SHA256 iterations to at least 600,000 (minimum 100,000+).",
     ),
     # --- BaaS (Firebase / Supabase) ---
     Rule(

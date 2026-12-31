@@ -18,6 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -38,15 +40,32 @@ jobs:
           ' CHANGELOG.md > release-notes.md
           test -s release-notes.md || { echo "No CHANGELOG.md section for $version"; exit 1; }
 
-      - name: Create release
+      - name: Build release archive and SHA-256 checksums
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          archive="owasp-security-audit-skill-${TAG}.tar.gz"
+          git archive --format=tar.gz --prefix="owasp-security-audit-skill-${TAG#v}/" -o "$archive" HEAD
+          sha256sum "$archive" > SHA256SUMS.txt
+
+      - name: Generate Sigstore build provenance attestation
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            owasp-security-audit-skill-*.tar.gz
+            SHA256SUMS.txt
+
+      - name: Create release with signed assets
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag || github.ref_name }}
         run: |
+          archive="owasp-security-audit-skill-${TAG}.tar.gz"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release $TAG already exists; nothing to do."
+            echo "Release $TAG already exists; uploading checksums and archive if missing."
+            gh release upload "$TAG" "$archive" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
             exit 0
           fi
           # A manual run creates the tag on the commit it was started from; a tag push reuses the pushed tag.
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" \
+          gh release create "$TAG" "$archive" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --title "$TAG" \
             --notes-file release-notes.md --target "$GITHUB_SHA"

@@ -4,16 +4,22 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-31
+
 ### Added
+- Official pre-commit hook (`owasp-loophole-scan` in `.pre-commit-hooks.yaml` and `scripts/precommit_loophole_scan.py`). (#16, #43)
 - Scanner rules `SEC-07` (GCP service-account private keys, including minified or embedded JSON) and `SEC-08`
   (Azure Storage / Cosmos DB account keys in connection strings). Key material is never printed. (#13)
 - Scanner rules for Terraform: `IAC-01` (S3 ACL `public-read` / `public-read-write`) and `IAC-02` (security group
   ingress from `0.0.0.0/0` or `::/0` on SSH, RDP or a database port). (#10)
 - Scanner rules for Kubernetes manifests: `K8S-01` (privileged containers, privilege escalation, hostNetwork/hostPID) and `K8S-02` (`hostPath` volume mounts, Medium/medium confidence), scoped per YAML document to workload kinds. (#11)
 - Scanner rules for Django: `DJANGO-01` (`ALLOWED_HOSTS` wildcard and `SECURE_SSL_REDIRECT = False` in settings modules) and `DJANGO-02` (`@csrf_exempt` / `@method_decorator(csrf_exempt, ...)`, low confidence). (#12)
+- GitHub Pages landing site (`docs/`) with SEO metadata, `llms.txt`, `sitemap.xml`, and interactive 9-tool setup.
 
 ### Changed
 - Extended `INJ-01` to detect Go `database/sql` and `pgx` queries built with `fmt.Sprintf` or string concatenation, including `*Context` variants. (#18)
+- Redesigned `README.md` for non-technical users and moved full CLI/CI/rules documentation into `docs/TECHNICAL.md`.
+- Hardened `SKILL.md` untrusted-content/credential boundaries, moved vulnerable test fixtures to `tests/fixtures/`, and replaced auto-installers in `setup_tools.py` with manual install commands.
 
 ### Documentation
 - CONTRIBUTING: step-by-step workflow from claiming an issue to a merged pull request, commit message format and a pre-push checklist.

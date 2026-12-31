@@ -251,6 +251,20 @@ RULES: list[Rule] = [
         "Never pass external strings to eval()/exec()/new Function(); use a parser or an allowlisted dispatch table.",
     ),
     Rule(
+        "INJ-04", "PHP SQL built with string interpolation or concatenation", "High", "medium", "CWE-89",
+        ("A05:2025",), "1.2.2 / 5D SQLi",
+        re.compile(
+            r"(?:\bmysqli_(?:(?:multi_|real_)?query|prepare)\s*\(\s*\$[^,]+,\s*"
+            r"|->(?:query|exec|prepare|real_query|multi_query)\s*\(\s*"
+            r"|\bDB::(?:select|selectOne|insert|update|delete|statement|unprepared|raw)\s*\(\s*"
+            r"|(?:->|::)(?:whereRaw|orWhereRaw|havingRaw|orHavingRaw|orderByRaw|groupByRaw|selectRaw)\s*\(\s*"
+            r"|\$wpdb->(?:query|get_results|get_row|get_var|get_col|prepare)\s*\(\s*)"
+            r"(?:\"(?:[^\"\\]|\\.)*(?<!\\)\$\{?[A-Za-z_]|(?:\"[^\"]*\"|'[^']*')\s*\.\s*\$)"
+        ),
+        "Use prepared statements with bound parameters (PDO prepare/execute, mysqli_prepare/bind_param, Laravel ?/:param bindings, or $wpdb->prepare); never interpolate or concatenate variables into SQL.",
+        extensions=(".php",),
+    ),
+    Rule(
         "DESER-01", "Unsafe deserialization of potentially untrusted data", "High", "medium", "CWE-502",
         ("A08:2025",), "1.2.9 Deserialization",
         re.compile(r"(?:\bpickle\.loads?\s*\(|\bcPickle\.loads?\s*\(|\bdill\.loads?\s*\(|\byaml\.load\s*\((?![^)]*SafeLoader)|\byaml\.unsafe_load\s*\(|\bunserialize\s*\(|\bObjectInputStream\s*\(|\bBinaryFormatter\b|\bMarshal\.load\s*\()"),
@@ -880,6 +894,12 @@ def post_adjust(rule: Rule, line: str, severity: str, confidence: str) -> tuple[
         return "Low", "low"  # obvious placeholder credentials
     if rule.rule_id == "INJ-02" and re.search(r"\bexec(?:Sync)?\s*\(\s*['\"][^'\"$`]*['\"]\s*[,)]", line):
         return "Low", "low"  # constant command string, no interpolation
+    if rule.rule_id == "INJ-04":
+        # Allow WordPress table/prefix references like {$wpdb->posts} or $wpdb->prefix
+        # inside $wpdb->... calls when no other variable or concatenation is present.
+        cleaned = re.sub(r"\{\$wpdb->[A-Za-z_]\w*\}|\$wpdb->[A-Za-z_]\w*\b(?!\s*\()", "", line)
+        if not rule.pattern.search(cleaned):
+            return None
     if rule.rule_id == "TLS-01" and re.search(r"(?i)\b(?:test|mock|fixture)\b", line):
         return "Low", "low"
     return severity, confidence

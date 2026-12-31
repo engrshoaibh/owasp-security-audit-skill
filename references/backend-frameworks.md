@@ -49,7 +49,7 @@ Evaluate ONLY the section(s) matching the project's confirmed backend stack.
 - [ ] **5D.1** Eloquent models define explicit `$fillable` (prefer allowlist over empty `$guarded = []`); never pass `$request->all()` directly into `Model::create()` or `$model->update()`.
 - [ ] **5D.2** `APP_DEBUG=false` and `APP_ENV=production` in production; `APP_KEY` is never committed and is rotated if leaked.
 - [ ] **5D.3** `VerifyCsrfToken` is enforced on web routes; API routes use stateless tokens (Sanctum/Passport) with scoped abilities.
-- [ ] **5D.4** Query Builder / Eloquent uses bound parameters; `DB::raw()`, `whereRaw()`, `orderByRaw()` never concatenate user input.
+- [ ] **5D.4** Query Builder / Eloquent, PDO, `mysqli`, and `$wpdb` use bound parameters / prepared statements (scanner `INJ-04`); `DB::raw()`, `whereRaw()`, `orderByRaw()` never interpolate or concatenate user input.
 - [ ] **5D.5** Blade escapes with `{{ }}`; raw `{!! !!}` is never used on untrusted content.
 - [ ] **5D.6** Authorization uses Laravel Gates/Policies (`$this->authorize(...)`) consistently on every controller action (IDOR defense).
 - [ ] **5D.7** Never pass user input to `unserialize()`, `eval()`, `exec()`, `shell_exec()`, or dynamic `include`/`require` (LFI/RFI).

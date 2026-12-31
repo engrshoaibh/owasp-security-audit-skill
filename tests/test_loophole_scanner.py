@@ -74,6 +74,8 @@ CASES = [
     ("INJ-01", "repo.py", 'cur.execute(f"SELECT * FROM u WHERE id={uid}")', 'cur.execute("SELECT * FROM u WHERE id=%s", (uid,))'),
     ("INJ-02", "run.py", "subprocess.run(cmd, shell=True)", "subprocess.run(['ls', path])"),
     ("INJ-03", "calc.js", "const r = eval(userInput);", "model.eval()"),
+    ("INJ-04", "repo.php", '$pdo->query("DELETE FROM users WHERE id = $id");',
+     '$stmt = $pdo->prepare("DELETE FROM users WHERE id = ?");'),
     ("DESER-01", "load.py", "obj = pickle.loads(blob)", "obj = json.loads(blob)"),
     ("SSTI-01", "views.py", "return render_template_string(request.args['t'])", "return render_template_string('<p>hi</p>')"),
     ("XSS-01", "View.jsx", "<div dangerouslySetInnerHTML={{__html: html}} />", "<div>{html}</div>"),
@@ -222,6 +224,50 @@ class RuleCases(unittest.TestCase):
         self.assertNotIn(
             "INJ-01",
             rule_ids({"repo.go": 'ctx.Exec(fmt.Sprintf("echo %s", x))\n'}),
+        )
+
+    def test_php_sql_injection(self):
+        self.assertIn(
+            "INJ-04",
+            rule_ids({"bad.php": '$result = mysqli_query($conn, "SELECT * FROM users WHERE id = \'" . $_GET[\'id\'] . "\'");\n'}),
+        )
+        self.assertIn(
+            "INJ-04",
+            rule_ids({"bad.php": '$pdo->query("DELETE FROM users WHERE id = $id");\n'}),
+        )
+        self.assertIn(
+            "INJ-04",
+            rule_ids({"bad.php": 'DB::select("SELECT * FROM users WHERE email = \'$email\'");\n'}),
+        )
+        self.assertIn(
+            "INJ-04",
+            rule_ids({"bad.php": '$rows = $wpdb->get_results("SELECT * FROM {$wpdb->posts} WHERE ID = $id");\n'}),
+        )
+        self.assertIn(
+            "INJ-04",
+            rule_ids({"bad.php": '$q = $wpdb->prepare("SELECT * FROM {$wpdb->posts} WHERE ID = $id");\n'}),
+        )
+        self.assertIn(
+            "INJ-04",
+            rule_ids({"bad.php": '$users = User::whereRaw("email = \'" . $email . "\'")->get();\n'}),
+        )
+        # Safe prepared statements and $wpdb->prepare with table properties must not trigger
+        self.assertNotIn(
+            "INJ-04",
+            rule_ids({"good.php": '$stmt = $pdo->prepare("SELECT * FROM users WHERE id = ?");\n'}),
+        )
+        self.assertNotIn(
+            "INJ-04",
+            rule_ids({"good.php": 'DB::select("SELECT * FROM users WHERE email = ?", [$email]);\n'}),
+        )
+        self.assertNotIn(
+            "INJ-04",
+            rule_ids({"good.php": '$q = $wpdb->prepare("SELECT * FROM {$wpdb->posts} WHERE post_author = %d", $author_id);\n'}),
+        )
+        # Extension-scoped to .php only
+        self.assertNotIn(
+            "INJ-04",
+            rule_ids({"note.py": '$pdo->query("DELETE FROM users WHERE id = $id")\n'}),
         )
 
     def test_ssti_concatenation(self):

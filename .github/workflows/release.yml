@@ -24,6 +24,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.tag || github.ref }}
           persist-credentials: false
 
       - name: Extract notes for this version from CHANGELOG.md
@@ -49,6 +50,7 @@ jobs:
           sha256sum "$archive" > SHA256SUMS.txt
 
       - name: Generate Sigstore build provenance attestation
+        id: attest
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
@@ -59,13 +61,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag || github.ref_name }}
+          BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
         run: |
           archive="owasp-security-audit-skill-${TAG}.tar.gz"
+          cp "$BUNDLE_PATH" "${archive}.sigstore.json"
+          cp "$BUNDLE_PATH" "SHA256SUMS.txt.sigstore.json"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release $TAG already exists; uploading checksums and archive if missing."
-            gh release upload "$TAG" "$archive" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
+            echo "Release $TAG already exists; uploading signed assets."
+            gh release upload "$TAG" "$archive" SHA256SUMS.txt "${archive}.sigstore.json" SHA256SUMS.txt.sigstore.json \
+              --repo "$GITHUB_REPOSITORY" --clobber
             exit 0
           fi
           # A manual run creates the tag on the commit it was started from; a tag push reuses the pushed tag.
-          gh release create "$TAG" "$archive" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --title "$TAG" \
-            --notes-file release-notes.md --target "$GITHUB_SHA"
+          gh release create "$TAG" "$archive" SHA256SUMS.txt "${archive}.sigstore.json" SHA256SUMS.txt.sigstore.json \
+            --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes-file release-notes.md --target "$GITHUB_SHA"

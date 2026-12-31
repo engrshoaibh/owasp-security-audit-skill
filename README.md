@@ -343,8 +343,9 @@ Everything under the hood is documented in one clean reference:
 
 - **[`docs/TECHNICAL.md`](docs/TECHNICAL.md)** — Standalone CLI commands (`repo_intake.py`, `secure_start.py`, `loophole_scanner.py`, `zap_web_scan.py`, `backend_lab.py`, `audit_tracker_cli.py`, `tracker_emit.py`, `setup_tools.py`), GitHub Actions CI & pre-commit hook (`v0.6.0`), OWASP ZAP split full-scan workflow, local Firebase/Supabase lab, all **59 built-in checks**, all **16 reference modules**, and the **60-second OWASP Juice Shop CLI demo**.
 
-### Contributing & License
+### Feedback, Contributing & License
 
-Contributions are welcome — new checklists, scanner rules, and docs improvements. Read [CONTRIBUTING.md](CONTRIBUTING.md) and pick a [`good first issue`](https://github.com/engrshoaibh/owasp-security-audit-skill/labels/good%20first%20issue). Found a vulnerability in this project itself? Follow [SECURITY.md](SECURITY.md). See release history in [CHANGELOG.md](CHANGELOG.md).
-
-Licensed under the **Apache License 2.0** — see [LICENSE](LICENSE).
+- **Bug reports & feature/rule requests:** Open an issue via [GitHub Issues](https://github.com/engrshoaibh/owasp-security-audit-skill/issues/new/choose).
+- **Contributions:** Pull requests are welcome — read [CONTRIBUTING.md](CONTRIBUTING.md) (setup, coding/testing checklist, and PR process) and pick a [`good first issue`](https://github.com/engrshoaibh/owasp-security-audit-skill/labels/good%20first%20issue).
+- **Security vulnerabilities in this repo:** Follow [SECURITY.md](SECURITY.md).
+- **Releases & license:** See [CHANGELOG.md](CHANGELOG.md). Licensed under the **Apache License 2.0** — see [LICENSE](LICENSE).

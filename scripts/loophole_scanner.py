@@ -467,6 +467,14 @@ RULES: list[Rule] = [
         path_globs=(".github/workflows/*", ".github/actions/*", "*action.yml", "*action.yaml"),
     ),
     Rule(
+        "GHA-04", "GitHub Actions workflow grants overly broad write-all permissions", "High", "high", "CWE-250",
+        ("A02:2025",), "12C CI/CD Security",
+        re.compile(r"^\s*permissions\s*:\s*['\"]?write-all['\"]?(?:\s*(?:#.*)?)$"),
+        "Replace permissions: write-all with least-privilege permissions (for example contents: read) scoped per job.",
+        path_globs=(".github/workflows/*",),
+        extensions=(".yaml", ".yml"),
+    ),
+    Rule(
         "K8S-01", "Kubernetes privileged container or host namespace", "High", "high", "CWE-250",
         ("A02:2025",), "12B Kubernetes Security",
         re.compile(r"(?i)^\s*(?:-\s+)?(?:privileged|allowPrivilegeEscalation|hostNetwork|hostPID)\s*:\s*true\b"),

@@ -97,6 +97,7 @@ CASES = [
     ("GHA-02", ".github/workflows/ci.yml", '      run: echo "${{ github.event.issue.title }}"', '      run: echo "$TITLE"'),
     ("GHA-03", ".github/workflows/ci.yml", "      - uses: someorg/some-action@v2",
      "      - uses: someorg/some-action@0123456789abcdef0123456789abcdef01234567 # v2"),
+    ("GHA-04", ".github/workflows/ci.yml", "permissions: write-all", "permissions:\n  contents: read"),
     ("K8S-01", "deploy.yaml",
      "apiVersion: v1\nkind: Pod\nspec:\n  containers:\n  - securityContext:\n      privileged: true\n",
      "apiVersion: v1\nkind: Pod\nspec:\n  containers:\n  - securityContext:\n      privileged: false\n"),

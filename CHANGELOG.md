@@ -4,6 +4,12 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+- Repo intake `INT-22`: flags `setup.py` `cmdclass` overrides of install, develop and build steps. (#50)
+
+### Fixed
+- Repo intake `INT-19` now catches `exec("...")` and `eval('...')` with a literal string argument. (#50)
+
 ## [0.6.1] - 2026-12-31
 
 ### Added

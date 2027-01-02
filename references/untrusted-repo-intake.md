@@ -54,6 +54,7 @@ python "$SKILL_DIR/scripts/repo_intake.py" --target <project> --online   # also 
 | INT-19 | `setup.py` with subprocess / network / exec | Runs on `pip install` |
 | INT-20 | Gradle scripts running shell commands | Runs on Android Studio sync and `flutter build` |
 | INT-21 | Scoped package that does not exist on public npm (`--online`) | Only obtainable with the shipped token |
+| INT-22 | `setup.py` `cmdclass` overriding install / develop / build steps | Runs on `pip install` |
 
 **Verdict:** any High finding means *do not install or run it on your own machine*. Medium means read the findings
 first. No findings still means "use a sandbox for code you did not write": a scanner cannot prove code is safe.

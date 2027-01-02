@@ -361,13 +361,22 @@ def check_other_ecosystems(rel: str, name: str, text: str) -> list[Finding]:
                            "binding.gyp", "npm runs node-gyp automatically when this file exists, even without "
                            "an install script.", "Install with --ignore-scripts and review the native sources."))
     if name == "setup.py":
-        m = re.search(r"\b(subprocess|os\.system|os\.popen|urllib|requests\.|exec\s*\(|eval\s*\(|base64|socket)\b",
+        m = re.search(r"\b(?:subprocess|os\.system|os\.popen|urllib|base64|socket)\b|\brequests\.|\b(?:exec|eval)\s*\(",
                       text)
         if m:
             out.append(Finding("INT-19", "High", "setup.py runs commands or network code on pip install", rel,
                                line_of(text, m.start()), snippet(text, m.start()),
                                "pip executes setup.py while installing the project.",
                                "Do not pip install it outside a sandbox; read setup.py first."))
+        # build_ext and versioneer overrides are routine; only hooks that run on install are flagged.
+        hook = "install|develop|egg_info|build_py|bdist_wheel|editable_wheel"
+        m = "cmdclass" in text and re.search(
+            rf"""["'](?:{hook})["']\s*(?::|\]\s*=)|\bdict\([^)]*\b(?:{hook})\s*=""", text)
+        if m:
+            out.append(Finding("INT-22", "Medium", "setup.py overrides an install command (cmdclass)", rel,
+                               line_of(text, m.start()), snippet(text, m.start()),
+                               "The replacement class runs custom code during pip install.",
+                               "Read the class named in cmdclass before installing."))
     if name in ("build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"):
         m = re.search(r'(\.execute\(\)|\bexec\s*\{|Runtime\.getRuntime\(\)\.exec|ProcessBuilder\s*\(|'
                       r'commandLine\s*\(?\s*["\'](?:curl|wget|bash|sh|powershell|cmd))', text)

@@ -370,8 +370,12 @@ def check_other_ecosystems(rel: str, name: str, text: str) -> list[Finding]:
                                "Do not pip install it outside a sandbox; read setup.py first."))
         # build_ext and versioneer overrides are routine; only hooks that run on install are flagged.
         hook = "install|develop|egg_info|build_py|bdist_wheel|editable_wheel"
+        # Only look at what reaches cmdclass: hook names are also ordinary keys (options={"bdist_wheel": ...}).
+        names = "|".join({"cmdclass", *re.findall(r"""\bcmdclass["']?\]?\s*[=:]\s*([A-Za-z_]\w*)""", text)})
+        key = rf"""(?:["'](?:{hook})["']\s*:|\b(?:{hook})\s*=)"""
         m = "cmdclass" in text and re.search(
-            rf"""["'](?:{hook})["']\s*(?::|\]\s*=)|\bdict\([^)]*\b(?:{hook})\s*=""", text)
+            rf"""\b(?:{names})(?:["']?\]?\s*[=:]\s*|\.update\()(?:\{{[^}}]*?|dict\([^)]*?){key}"""
+            rf"""|\b(?:{names})\[["'](?:{hook})["']\]\s*=""", text)
         if m:
             out.append(Finding("INT-22", "Medium", "setup.py overrides an install command (cmdclass)", rel,
                                line_of(text, m.start()), snippet(text, m.start()),
